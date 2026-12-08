@@ -5,6 +5,7 @@ import MechanicalModel from "./module/models/actors/MechanicalModel";
 import { sr3e } from "./lang/config";
 import { configkeys, hooks, typekeys } from "./types/configuration-keys";
 import CharacterActorSheet from "./module/sheets/actors/CharacterSheet";
+import { CharacterQuickEditSheet } from "./module/sheets/actors/CharacterQuickEditSheet";
 import BroadcasterSheet from "./module/sheets/actors/BroadcasterSheet";
 import GameMasterScreenSheet from "./module/sheets/actors/GameMasterScreenSheet";
 import MechanicalSheet from "./module/sheets/actors/MechanicalSheet";
@@ -104,7 +105,7 @@ function configure(): void {
 }
 
 function registerDocumentTypes(registrations: SR3EDocumentRegistration[]): void {
-   registrations.forEach(({ docClass, type, model, sheet }) => {
+   registrations.forEach(({ docClass, type, model, sheet, label }) => {
       const docName = docClass.name as keyof Pick<typeof CONFIG, 'Actor' | 'Item'>;
       CONFIG[docName].dataModels ||= {};
       CONFIG[docName].dataModels[type] = model as typeof DataModel;
@@ -117,10 +118,25 @@ function registerDocumentTypes(registrations: SR3EDocumentRegistration[]): void 
          sheet,
          {
             types: [type],
+            label,
             makeDefault: true,
          }
       );
    });
+}
+
+function registerQuickEditSheetForGM(): void {
+   if (!(game.user as any)?.isGM) return;
+   (foundry.applications.apps.DocumentSheetConfig as any).registerSheet(
+      Actor,
+      configkeys.sr3e,
+      CharacterQuickEditSheet,
+      {
+         types: [typekeys.character],
+         label: CONFIG.SR3E.GMSCREEN.quickedit,
+         canBeDefault: false,
+      }
+   );
 }
 
 async function registerHooks(): Promise<void> {
@@ -174,6 +190,7 @@ async function registerHooks(): Promise<void> {
             type: typekeys.character,
             model: CharacterModel,
             sheet: CharacterActorSheet,
+            label: CONFIG.SR3E.ACTOR_TYPES.character,
          },
          {
             docClass: Actor,
@@ -301,6 +318,9 @@ async function registerHooks(): Promise<void> {
 
       console.log("SR3E | CONFIG.SR3E initialized, localize() ready");
    });
+
+   // game.user is unavailable during init, and Foundry builds its sheet list right after setup.
+   Hooks.once(hooks.setup, registerQuickEditSheetForGM);
 
    Hooks.once(hooks.ready, () => {
       applySheetColorSettings();

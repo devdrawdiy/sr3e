@@ -1,20 +1,22 @@
 import { mount } from "svelte";
 import CharacterQuickEditApp from "../../ui/actors/CharacterQuickEditApp.svelte";
+import CharacterActorSheet from "./CharacterSheet";
 import { SR3EActorBase } from "./SR3EActorBase";
 
 /**
- * GM-only editor for a character's base values. Deliberately not registered as an actor
- * sheet, so players can never select it; the Game Master's Screen opens it directly.
+ * GM-only editor for a character's base values, selectable through Configure Sheet.
+ * Registered on GM clients only: the choice is stored on the actor and shared by everyone,
+ * and Foundry falls back to the default sheet on clients where the chosen one is missing.
  */
 export class CharacterQuickEditSheet extends SR3EActorBase {
-	static open(actor: Actor): void {
-		if (!(game.user as any)?.isGM) return;
-		const existing = Object.values((actor as any).apps).find((app) => app instanceof CharacterQuickEditSheet);
-		if (existing) {
-			(existing as any).bringToFront();
-			return;
-		}
-		void (new CharacterQuickEditSheet({ document: actor } as never) as any).render({ force: true });
+	// Foundry persists sheet choices by class name, which minification would otherwise change per build.
+	static override readonly name = "CharacterQuickEditSheet";
+
+	/** This sheet has no roll composer or dice pools, so rolls need the full character sheet. */
+	openForRoll(): void {
+		const existing = Object.values((this.actor as any).apps).find((app) => app instanceof CharacterActorSheet);
+		const sheet = existing ?? new CharacterActorSheet({ document: this.actor } as never);
+		void (sheet as any).render({ force: true });
 	}
 
 	get title() {
@@ -28,7 +30,6 @@ export class CharacterQuickEditSheet extends SR3EActorBase {
 			classes: ["sr3e", "sheet", "staticlayout", "quick-edit"],
 			position: { width: "auto" as unknown as number, height: "auto" as unknown as number },
 			window: { resizable: false },
-			sheetConfig: false,
 			tag: "form",
 		};
 	}

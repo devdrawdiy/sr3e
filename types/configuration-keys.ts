@@ -1,5 +1,6 @@
 export const hooks = Object.freeze({
   init: "init",
+  setup: "setup",
   ready: "ready",
   preCreateActor: "preCreateActor",
   preCreateItem: "preCreateItem",
