@@ -106,9 +106,9 @@ export class CharacterInitializer {
 			...(finalKnowledgePoints !== undefined ? { "system.creation.knowledgePoints": finalKnowledgePoints } : {}),
 			...(finalLanguagePoints !== undefined ? { "system.creation.languagePoints": finalLanguagePoints } : {}),
 
-			// Purchased points only; completing creation adds the racial modifiers.
+			// Purchased points only until attributes are locked, which adds the racial modifiers.
 			// Essence always starts at the racial maximum of 6, independent of attribute-point spending.
-			...attributeValueUpdates(purchased),
+			...attributeValueUpdates(startsLocked ? natural : purchased),
 			"system.attributes.essence.value": 6,
 
 			// Initialize karma pool
@@ -148,6 +148,7 @@ export class CharacterInitializer {
 
 		// Step 7: Set character creation mode flags. Starting locked skips the "spend your attribute
 		// points" phase (and its lock-confirmation modal) and goes straight to skill assignment.
+		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.RACIAL_MODIFIERS_APPLIED, startsLocked);
 		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.IS_CHARACTER_CREATION, true);
 		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.ATTRIBUTE_ASSIGNMENT_LOCKED, startsLocked);
 

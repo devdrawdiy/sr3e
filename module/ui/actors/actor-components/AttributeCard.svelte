@@ -4,6 +4,7 @@ import { StoreManager } from "../../../utilities/StoreManager.svelte";
 import { FLAGS } from "../../../constants/flags";
 import { AttributeSpendingService } from "../../../services/character-creation/AttributeSpendingService";
 import { isBelowMinimum } from "../../../services/character-creation/attributeRules";
+import { pendingRacialModifiersStore } from "../../../services/character-creation/attributeStores";
 import { KarmaSpendingService } from "../../../services/karma/KarmaSpendingService";
 import type SR3EActor from "../../../documents/SR3EActor";
 import { buildAttributeSetup } from "../../../services/combat/procedures/simpleSetups";
@@ -32,6 +33,7 @@ const attributeValueStore = storeManager.GetRWStore<number>(actor, `attributes.$
 const attributeModStore = storeManager.GetRWStore<number>(actor, `attributes.${attributeKey}.mod`);
 const attributeTotalStore = storeManager.GetSimpleStatROStore(actor, `attributes.${attributeKey}`);
 const isCharacterCreation = storeManager.GetFlagStore(actor, FLAGS.ACTOR.IS_CHARACTER_CREATION, false);
+const hasPendingModifiers = pendingRacialModifiersStore(actor as never);
 const attributeLocked = storeManager.GetFlagStore(actor, FLAGS.ACTOR.ATTRIBUTE_ASSIGNMENT_LOCKED, false);
 const isShoppingState = storeManager.GetFlagStore<boolean>(actor, FLAGS.ACTOR.IS_SHOPPING_STATE, false);
 const creationPointsStore = storeManager.GetRWStore<number>(actor, "creation.attributePoints");
@@ -48,9 +50,9 @@ const isDerivedAttribute = $derived(
 const canRoll = attributeKey !== "essence" && attributeKey !== "initiative";
 const isKarmaMode = $derived($isShoppingState && !$isCharacterCreation);
 const showsAugmentedRating = $derived(
-   !$isCharacterCreation && attributeKey !== "essence" && attributeKey !== "magic"
+   !$hasPendingModifiers && attributeKey !== "essence" && attributeKey !== "magic"
 );
-const showsRacialModifier = $derived($isCharacterCreation && racialModifier !== undefined);
+const showsRacialModifier = $derived($hasPendingModifiers && racialModifier !== undefined);
 const isDeficient = $derived(
    showsRacialModifier && isBelowMinimum($attributeValueStore, racialModifier ?? 0)
 );

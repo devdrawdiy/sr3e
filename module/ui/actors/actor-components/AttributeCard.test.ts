@@ -72,9 +72,12 @@ describe("AttributeCard", () => {
         expect(screen.getByText(text).classList.contains("attribute-value--deficient")).toBe(deficient);
     });
 
-    it("shows the augmented value in the parenthesis after creation", () => {
+    it.each([
+        { stage: "after creation", flags: { isCharacterCreation: false } },
+        { stage: "once attributes are locked", flags: { isCharacterCreation: true, racialModifiersApplied: true } },
+    ])("shows the augmented value in the parenthesis $stage", ({ flags }) => {
         render(AttributeCard, {
-            props: { actor: actor({ isCharacterCreation: false }) as never, attributeKey: "body", label: "Body", racialModifier: 5 },
+            props: { actor: actor(flags) as never, attributeKey: "body", label: "Body", racialModifier: 5 },
         });
 
         expect(screen.getByText("3(5)")).toBeTruthy();

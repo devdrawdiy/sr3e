@@ -199,7 +199,7 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		expect(updateData["system.creation.languagePoints"]).toBe(0);
 	});
 
-	it("derives knowledge and language pools from Intelligence including the racial modifier", async () => {
+	it("applies the racial modifier to a locked roll and derives the knowledge and language pools from it", async () => {
 		const testActor = actor();
 		worldItems["metatype-ork"] = { toObject: () => ({ name: "Ork" }), system: { attributeLimits: { intelligence: 5 } } };
 		const generatedAttributes = { strength: 4, quickness: 4, body: 4, charisma: 4, intelligence: 4, willpower: 4 };
@@ -211,7 +211,8 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		});
 
 		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
-		expect(updateData["system.attributes.intelligence.value"]).toBe(4);
+		expect(updateData["system.attributes.intelligence.value"]).toBe(3);
+		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "racialModifiersApplied", true);
 		expect(updateData["system.creation.knowledgePoints"]).toBe(3 * 5);
 		expect(updateData["system.creation.languagePoints"]).toBe(4);
 	});
@@ -231,5 +232,6 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		expect(updateData["system.creation.attributePoints"]).toBe(0);
 		expect(updateData["system.creation.knowledgePoints"]).toBeUndefined();
 		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "attributeAssignmentLocked", false);
+		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "racialModifiersApplied", false);
 	});
 });

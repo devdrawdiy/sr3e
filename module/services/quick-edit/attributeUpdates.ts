@@ -34,8 +34,9 @@ export function attributeUpdates(actor: Actor, editedKey: string, value: number)
 function totalsAfterEdit(actor: Actor, editedKey: string, value: number): (key: string) => number {
 	const attributes = (actor.system as unknown as { attributes: Record<string, { value: number }> }).attributes;
 	const change = value - Number(attributes[editedKey]?.value ?? 0);
-	const inCreation = (actor as any).getFlag("sr3e", FLAGS.ACTOR.IS_CHARACTER_CREATION);
-	const pendingModifiers: Record<string, number> = inCreation ? racialModifiers(findMetatype(actor)) : {};
+	const hasFlag = (flag: string) => Boolean((actor as any).getFlag("sr3e", flag));
+	const isPending = hasFlag(FLAGS.ACTOR.IS_CHARACTER_CREATION) && !hasFlag(FLAGS.ACTOR.RACIAL_MODIFIERS_APPLIED);
+	const pendingModifiers: Record<string, number> = isPending ? racialModifiers(findMetatype(actor)) : {};
 
 	return (key) => augmentedRating(actor, key) + (pendingModifiers[key] ?? 0) + (key === editedKey ? change : 0);
 }

@@ -40,6 +40,12 @@ describe("attributeUpdates", () => {
 		expect(updates["system.attributes.quickness.value"]).toBe(6);
 		expect(updates["system.movement.walking.value"]).toBe(5);
 	});
+
+	it("leaves out a racial modifier that was already applied at the attribute lock", () => {
+		const flags = { isCharacterCreation: true, racialModifiersApplied: true };
+		const updates = attributeUpdates(character({ flags }), "quickness", 6);
+		expect(updates["system.movement.walking.value"]).toBe(7);
+	});
 });
 
 describe("health updates", () => {

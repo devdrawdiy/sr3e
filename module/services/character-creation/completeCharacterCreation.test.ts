@@ -4,7 +4,7 @@ import { get } from "svelte/store";
 import { goblinizedAttributes } from "../metatype/goblinizedAttributes";
 import { naturalRating } from "./actorAttributes";
 import { attributeTotalStore } from "./attributeStores";
-import { completeCharacterCreation } from "./completeCharacterCreation";
+import { completeCharacterCreation, lockAttributes } from "./completeCharacterCreation";
 import { BUYABLE_ATTRIBUTES } from "./attributeRules";
 
 const warn = vi.fn();
@@ -45,6 +45,34 @@ function troll(purchased: Partial<typeof PURCHASED> = {}, flags: Record<string, 
 
 beforeEach(() => warn.mockClear());
 
+describe("lockAttributes", () => {
+	it("applies racial modifiers, locks and opens the Intelligence pools in a single update", async () => {
+		const actor = troll({ intelligence: 5 }, { attributeAssignmentLocked: false });
+
+		expect(await lockAttributes(actor as never)).toBe(true);
+		expect(actor.update).toHaveBeenCalledTimes(1);
+		expect(actor.update.mock.calls[0]![0]).toEqual({
+			"system.attributes.strength.value": 5,
+			"system.attributes.quickness.value": 1,
+			"system.attributes.body.value": 6,
+			"system.attributes.charisma.value": 1,
+			"system.attributes.intelligence.value": 3,
+			"system.attributes.willpower.value": 1,
+			"system.creation.knowledgePoints": 15,
+			"system.creation.languagePoints": 4,
+			"flags.sr3e.racialModifiersApplied": true,
+			"flags.sr3e.attributeAssignmentLocked": true,
+		});
+	});
+
+	it("refuses while an attribute is below its minimum", async () => {
+		const actor = troll({ body: 0 }, { attributeAssignmentLocked: false });
+
+		expect(await lockAttributes(actor as never)).toBe(false);
+		expect(actor.update).not.toHaveBeenCalled();
+	});
+});
+
 describe("completeCharacterCreation", () => {
 	it("bakes racial modifiers (not effect modifiers) and leaves creation in a single update", async () => {
 		const actor = troll();
@@ -58,8 +86,16 @@ describe("completeCharacterCreation", () => {
 			"system.attributes.charisma.value": 1,
 			"system.attributes.intelligence.value": 1,
 			"system.attributes.willpower.value": 1,
+			"flags.sr3e.racialModifiersApplied": true,
 			"flags.sr3e.isCharacterCreation": false,
 		});
+	});
+
+	it("only leaves creation when the modifiers were applied at the attribute lock", async () => {
+		const actor = troll({ charisma: 1 }, { racialModifiersApplied: true });
+
+		expect(await completeCharacterCreation(actor as never)).toBe(true);
+		expect(actor.update.mock.calls[0]![0]).toEqual({ "flags.sr3e.isCharacterCreation": false });
 	});
 
 	it("refuses, names the attributes at 0 or below, and leaves locked attributes locked", async () => {
@@ -90,6 +126,12 @@ describe("goblinizedAttributes", () => {
 		});
 	});
 
+	it("adds racial modifiers during creation once attributes are locked with them applied", () => {
+		const actor = troll({ body: 3, charisma: 2 }, { racialModifiersApplied: true });
+
+		expect(goblinizedAttributes(actor as never, metatype)).toMatchObject({ body: 8, charisma: 1 });
+	});
+
 	it("leaves the modifier pending during creation, raising only locked attributes", () => {
 		const purchased = { ...PURCHASED, charisma: 1 };
 
@@ -99,8 +141,9 @@ describe("goblinizedAttributes", () => {
 });
 
 describe("attributeTotalStore", () => {
-	it("includes the pending racial modifier only during creation", () => {
+	it("includes the racial modifier only while it is pending", () => {
 		expect(get(attributeTotalStore(troll() as never, "strength"))).toBe(1 + 2 + 4);
+		expect(get(attributeTotalStore(troll({}, { racialModifiersApplied: true }) as never, "strength"))).toBe(1 + 2);
 		expect(get(attributeTotalStore(troll({}, { isCharacterCreation: false }) as never, "strength"))).toBe(1 + 2);
 	});
 });

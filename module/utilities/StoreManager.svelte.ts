@@ -421,15 +421,17 @@ export class StoreManager implements IStoreManager {
       return this.#flagStores.get(key)!;
     }
 
-    const currentValue = document.getFlag("sr3e", flagName);
-    const store = writable<T>(currentValue !== undefined ? currentValue : initialValue);
+    // A missing flag counts as the initial value, so reading a flag never writes to the document.
+    const savedValue = (): T => {
+      const flag = document.getFlag("sr3e", flagName);
+      return flag !== undefined ? flag : initialValue;
+    };
+    const store = writable<T>(savedValue());
 
     // Subscribe to store changes and sync to flags (render:false prevents full sheet remount)
     store.subscribe((value) => {
-      const currentFlag = document.getFlag("sr3e", flagName);
-
       // Skip if value hasn't changed
-      if (JSON.stringify(currentFlag) === JSON.stringify(value)) return;
+      if (JSON.stringify(savedValue()) === JSON.stringify(value)) return;
 
       // Update the flag without triggering a sheet re-render — Svelte stores handle reactivity
       (document as any).update({ [`flags.sr3e.${flagName}`]: value }, { render: false });
