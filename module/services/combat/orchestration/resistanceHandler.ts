@@ -1,5 +1,6 @@
 import { augmentedRating } from "../../attributes/augmentedRating";
 import { executeResistanceRoll } from "./resistanceFlow";
+import { ensureRollSheetOpen } from "./ensureRollSheetOpen";
 import { openComposer } from "../procedures/composerService";
 import { canCurrentUserActFor } from "../engine/contestCoordinator";
 import type { ResistancePrep, RollSnapshot } from "../engine/types";
@@ -59,4 +60,5 @@ export function handleResistanceClick(ctx: ResistanceCtx): void {
     // actively-controlling player — same rule as reroll/buy/done.
     if (!canCurrentUserActFor(defender as never)) return;
     openComposer(buildResistanceSetup(defender, ctx.prep) as never, defender);
+    ensureRollSheetOpen(defender);
 }

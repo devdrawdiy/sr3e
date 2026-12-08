@@ -5,8 +5,7 @@
    import { FLAGS } from "../../../constants/flags";
    import CreationPointList from "../../common-components/CreationPointList.svelte";
    import { get } from "svelte/store";
-   import { naturalRating } from "../../../services/character-creation/actorAttributes";
-   import { requirePlayableAttributes } from "../../../services/character-creation/completeCharacterCreation";
+   import { lockAttributes, requirePlayableAttributes } from "../../../services/character-creation/completeCharacterCreation";
 
    type LockModalState = {
       open: boolean;
@@ -62,12 +61,8 @@
          });
 
          if (confirmed) {
-            confirmedLock = true;
             lockModalState.set({ open: false, locking: true });
-            await attributeLocked.update(() => true);
-            const finalInt = naturalRating(actor, "intelligence");
-            $knowledgePoints = finalInt * 5;
-            $languagePoints = Math.floor(finalInt * 1.5);
+            confirmedLock = await lockAttributes(actor);
          }
       } finally {
          if (confirmedLock) return;

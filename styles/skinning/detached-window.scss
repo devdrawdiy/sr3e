@@ -1,0 +1,13 @@
+// Opaque backdrop for sheets popped out via Foundry's "Detach Window".
+// Sheets have transparent gaps, and core serves the detached page as
+// text/plain, leaving its raw markup in a <pre> behind the sheet. A
+// positioned layer covers that text; a plain body background would not.
+
+body.detached:has(.application.sr3e)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: #141517;
+    pointer-events: none;
+}

@@ -1,10 +1,9 @@
 <script lang="ts">
-import { PRIORITY_TABLES } from "../../../types/character-creation";
 import { randomizeAttributes } from "../../services/character-creation/AttributeRandomizerService";
 import {
    BUYABLE_ATTRIBUTES,
    isBelowMinimum,
-   racialModifiers,
+   metatypeModifiers,
    type AttributeValues,
 } from "../../services/character-creation/attributeRules";
 import { localize } from "../../services/utilities";
@@ -13,7 +12,7 @@ import StatCard from "../actors/actor-components/StatCard.svelte";
 
 interface Props {
    metatypeId: string;
-   attributePriority: string;
+   attributePoints: number | undefined;
    generatedAttributes: AttributeValues | null;
    onRandomize?: () => void;
    onClear?: () => void;
@@ -21,7 +20,7 @@ interface Props {
 
 let {
    metatypeId,
-   attributePriority,
+   attributePoints,
    generatedAttributes = $bindable(null),
    onRandomize,
    onClear,
@@ -33,17 +32,13 @@ const metatypeItem = $derived(
    metatypeId ? (game.items?.get(metatypeId) as Item | undefined) : undefined,
 );
 
-const modifiers = $derived(racialModifiers(metatypeItem));
+const modifiers = $derived(metatypeModifiers(metatypeItem));
 
-const totalPoints = $derived(
-   PRIORITY_TABLES.attributes.find((entry) => entry.priority === attributePriority)?.points,
-);
-
-const canRandomize = $derived(!!metatypeItem && totalPoints !== undefined);
+const canRandomize = $derived(!!metatypeItem && attributePoints !== undefined);
 
 function handleRandomize(): void {
-   if (!metatypeItem || totalPoints === undefined) return;
-   generatedAttributes = randomizeAttributes(totalPoints, modifiers);
+   if (!metatypeItem || attributePoints === undefined) return;
+   generatedAttributes = randomizeAttributes(attributePoints, modifiers);
    // A re-roll invalidates any skill points already spent against the old attribute
    // values (their cost depends on the linked attribute's rating) — cascade the clear.
    onRandomize?.();

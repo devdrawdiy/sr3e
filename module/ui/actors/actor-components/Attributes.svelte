@@ -5,7 +5,8 @@ import type { IStoreManager } from "../../../utilities/IStoreManager";
 import { StoreManager } from "../../../utilities/StoreManager.svelte";
 import type SR3EActor from "../../../documents/SR3EActor";
 import type { AttributeValues } from "../../../services/character-creation/attributeRules";
-import { attributeTotalStore, racialModifiersStore } from "../../../services/character-creation/attributeStores";
+import { attributeTotalStore, metatypeModifiersStore } from "../../../services/character-creation/attributeStores";
+import { reactionRating } from "../../../services/attributes/derivedStats";
 import AttributeCard from "./AttributeCard.svelte";
 import Foldout from "./Foldout.svelte";
 
@@ -26,7 +27,7 @@ const reaction = storeManager.GetSimpleStatROStore(actor, "attributes.reaction")
 const magic = storeManager.GetSimpleStatROStore(actor, "attributes.magic");
 const isBurnedOut = storeManager.GetRWStore<boolean>(actor, "attributes.isBurnedOut");
 
-const racialModifiers = racialModifiersStore(actor as never);
+const metatypeModifiers = metatypeModifiersStore(actor as never);
 
 let magicItem = $state<Item | null>(null);
 
@@ -60,11 +61,8 @@ const updateHookId = Hooks.on("updateItem", onItemChange);
 const deleteHookId = Hooks.on("deleteItem", onItemChange);
 
 $effect(() => {
-   const intelSum = $intelligence;
-   const quickSum = $quickness;
-   const reactionVal = Math.floor((intelSum + quickSum) * 0.5);
    const reactionValueStore = storeManager.GetRWStore<number>(actor, "attributes.reaction.value");
-   reactionValueStore.set(reactionVal);
+   reactionValueStore.set(reactionRating($intelligence, $quickness));
 });
 
 </script>
@@ -76,7 +74,7 @@ $effect(() => {
             {actor}
             attributeKey={key}
             label={localize(localization[key as keyof typeof localization])}
-            racialModifier={$racialModifiers[key as keyof AttributeValues]}
+            metatypeModifier={$metatypeModifiers[key as keyof AttributeValues]}
          />
       {/each}
 

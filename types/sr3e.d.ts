@@ -8,6 +8,7 @@ declare global {
       type: string;
       model: SR3EDataModelConstructor;
       sheet: DocumentSheetV2;
+      label?: string;
    };
 }
 

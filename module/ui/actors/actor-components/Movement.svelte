@@ -1,5 +1,6 @@
 <script lang="ts">
    import { attributeTotalStore } from "../../../services/character-creation/attributeStores";
+   import { movementRates } from "../../../services/attributes/derivedStats";
    import { onDestroy, untrack } from "svelte";
    import { localize } from "../../../services/utilities";
    import type { IStoreManager } from "../../../utilities/IStoreManager";
@@ -63,14 +64,14 @@
    $effect(() => {
       if (!metatype) return;
 
-      const runningMod = metatype.system?.movement?.factor ?? 3;
       const quicknessSum = $quicknessStore ?? 0;
       const quicknessPreview = $isShoppingState
          ? ($attributePreview?.values?.quickness ?? quicknessSum)
          : quicknessSum;
 
-      walkingValue.set(quicknessPreview);
-      runningValue.set(Math.floor(quicknessPreview * runningMod));
+      const rates = movementRates(quicknessPreview, metatype);
+      walkingValue.set(rates.walking);
+      runningValue.set(rates.running);
    });
 </script>
 

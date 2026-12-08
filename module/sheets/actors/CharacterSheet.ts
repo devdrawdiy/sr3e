@@ -20,6 +20,9 @@ import { localize } from "../../services/utilities";
 const ESSENCE_COST_TYPES = new Set<string>([typekeys.cyberdeck, typekeys.vehiclecontrolrig, typekeys.augmentation]);
 
 export default class CharacterActorSheet extends SR3EActorBase {
+    // Foundry persists sheet choices by class name, which minification would otherwise change per build.
+    static override readonly name = "CharacterActorSheet";
+
     #app?: SvelteApp;
     #neon?: SvelteApp;
     #newsFeed?: SvelteApp;

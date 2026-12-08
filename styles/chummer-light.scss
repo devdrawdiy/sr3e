@@ -4,6 +4,7 @@
 @use "./chat.scss";
 @use "./actor/sheets/broadcaster.scss";
 @use "./actor/sheets/game-master-screen.scss";
+@use "./actor/sheets/quick-edit.scss";
 @use "./actor/character-creation.scss";
 @use "./actor/purchase-dialog.scss";
 @use "./actor/shopping-mode.scss";
@@ -13,6 +14,7 @@
 @use "./common-components/settings-forms.scss";
 @use "./skinning/scrollbar.scss";
 @use "./skinning/window-focus.scss";
+@use "./skinning/detached-window.scss";
 @use "./skinning/combat-tracker.scss";
 
 :root {

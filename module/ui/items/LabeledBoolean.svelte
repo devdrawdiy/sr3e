@@ -1,5 +1,5 @@
 <script lang="ts">
-import SR3EItem from "../../documents/SR3EItem";
+import type SR3EItem from "../../documents/SR3EItem";
 import FieldLabel from "../common-components/FieldLabel.svelte";
 import Switch from "../common-components/Switch.svelte";
 

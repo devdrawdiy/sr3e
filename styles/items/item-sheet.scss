@@ -221,6 +221,10 @@
 		width: 2.5rem;
 	}
 
+	.select-wrapper:not(.narrow) input[type="number"] {
+		width: 100%;
+	}
+
 	select {
 		max-width: 50%;
 		width: auto;

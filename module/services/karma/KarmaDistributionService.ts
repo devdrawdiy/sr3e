@@ -23,7 +23,7 @@ export class KarmaDistributionService {
                 readyForCommit: boolean;
                 lifetimeKarma: number;
                 pendingKarmaReward: number;
-                spentKarma: number;
+                goodKarma: number;
                 karmaPoolCeiling: number;
             };
         };
@@ -38,15 +38,13 @@ export class KarmaDistributionService {
 
         const currentLifetime: number = system.karma.lifetimeKarma;
         const pending: number = system.karma.pendingKarmaReward;
-        const spent: number = system.karma.spentKarma;
 
         const newLifetime = currentLifetime + pending;
-        const derivedCeiling = Math.floor(newLifetime * factor);
-        const ceilingGain = derivedCeiling - Math.floor(currentLifetime * factor);
+        const ceilingGain = Math.floor(newLifetime * factor) - Math.floor(currentLifetime * factor);
         // Preserve burns: stored ceiling may be lower than derived due to permanent burns
         const newStoredCeiling = system.karma.karmaPoolCeiling + ceilingGain;
-        // goodKarma uses derived (burn-unaware) ceiling so burns don't inflate goodKarma
-        const newGoodKarma = newLifetime - spent - derivedCeiling;
+        // Added to the current balance, never rebuilt from lifetime karma, so spent karma stays spent
+        const newGoodKarma = system.karma.goodKarma + pending - ceilingGain;
         // Pool refreshes to stored (burn-aware) ceiling + 1 free starting point
         const newPoolValue = 1 + newStoredCeiling;
 

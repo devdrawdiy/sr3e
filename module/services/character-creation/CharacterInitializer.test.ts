@@ -39,9 +39,9 @@ function baseSelections(): CharacterCreationSelections {
 	return {
 		metatypeId: "metatype1",
 		magicId: "magic1",
-		attributePriority: "C",
-		skillPriority: "C",
-		resourcePriority: "E",
+		attributePoints: 24,
+		skillPoints: 34,
+		startingNuyen: 5000,
 		age: 25,
 		height: 175,
 		weight: 75,
@@ -49,6 +49,19 @@ function baseSelections(): CharacterCreationSelections {
 }
 
 describe("CharacterInitializer.initializeCharacter", () => {
+	it("uses custom points and nuyen in the regular flow", async () => {
+		const testActor = actor();
+		const selections = { ...baseSelections(), attributePoints: 42, skillPoints: 100, startingNuyen: 123456 };
+
+		await CharacterInitializer.Instance().initializeCharacter(testActor as never, selections);
+
+		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
+		expect(updateData["system.creation.attributePoints"]).toBe(42);
+		expect(updateData["system.creation.activePoints"]).toBe(60);
+		const items = testActor.createEmbeddedDocuments.mock.calls.flatMap(([, data]) => data);
+		expect(items.find((item) => item.type === "transaction").system.amount).toBe(123456);
+	});
+
 	it("initializes all attributes to 0 with the full pool when no attributes were generated", async () => {
 		const testActor = actor();
 
@@ -119,7 +132,7 @@ describe("CharacterInitializer.initializeCharacter", () => {
 
 		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
 		// Pistols: linked to Quickness (5), rating 3 -> all 3 levels below 5 -> cost 1 each -> spent 3
-		const activePool = Math.floor(34 * 0.6); // skillPriority C -> 34 total, 60% active
+		const activePool = Math.floor(34 * 0.6); // 34 total, 60% active
 		expect(updateData["system.creation.activePoints"]).toBe(activePool - 3);
 		// Streetwise: linked to Intelligence (4), rating 2 -> both levels below 4 -> cost 1 each -> spent 2
 		expect(updateData["system.creation.knowledgePoints"]).toBe(4 * 5 - 2);
@@ -147,46 +160,7 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		expect(skillEmbedCall).toBeUndefined();
 	});
 
-	it("ignores burnUnusedPoints while any attribute is below 1", async () => {
-		const testActor = actor();
-		const selections = { ...baseSelections(), burnUnusedPoints: true };
-
-		await CharacterInitializer.Instance().initializeCharacter(testActor as never, selections);
-
-		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
-		expect(updateData["system.creation.attributePoints"]).toBe(24);
-		expect(updateData["system.creation.activePoints"]).toBe(Math.floor(34 * 0.6));
-		expect(updateData["system.creation.knowledgePoints"]).toBeUndefined();
-		expect(updateData["system.creation.languagePoints"]).toBeUndefined();
-		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "attributeAssignmentLocked", false);
-	});
-
-	it("burns leftover points even when attributes/skills were partially rolled", async () => {
-		const testActor = actor();
-		const selections = {
-			...baseSelections(),
-			generatedAttributes: {
-				strength: 3,
-				quickness: 5,
-				body: 2,
-				charisma: 3,
-				intelligence: 4,
-				willpower: 3,
-			},
-			skillSelections: [{ skillItemId: "skill-pistols", category: "active" as const, rating: 3 }],
-			burnUnusedPoints: true,
-		};
-
-		await CharacterInitializer.Instance().initializeCharacter(testActor as never, selections);
-
-		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
-		expect(updateData["system.creation.attributePoints"]).toBe(0);
-		expect(updateData["system.creation.activePoints"]).toBe(0);
-		expect(updateData["system.creation.knowledgePoints"]).toBe(0);
-		expect(updateData["system.creation.languagePoints"]).toBe(0);
-	});
-
-	it("derives knowledge and language pools from Intelligence including the racial modifier", async () => {
+	it("applies the metatype modifier to a locked roll and derives the knowledge and language pools from it", async () => {
 		const testActor = actor();
 		worldItems["metatype-ork"] = { toObject: () => ({ name: "Ork" }), system: { attributeLimits: { intelligence: 5 } } };
 		const generatedAttributes = { strength: 4, quickness: 4, body: 4, charisma: 4, intelligence: 4, willpower: 4 };
@@ -198,7 +172,8 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		});
 
 		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
-		expect(updateData["system.attributes.intelligence.value"]).toBe(4);
+		expect(updateData["system.attributes.intelligence.value"]).toBe(3);
+		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "metatypeModifiersApplied", true);
 		expect(updateData["system.creation.knowledgePoints"]).toBe(3 * 5);
 		expect(updateData["system.creation.languagePoints"]).toBe(4);
 	});
@@ -210,7 +185,6 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		await CharacterInitializer.Instance().initializeCharacter(testActor as never, {
 			...baseSelections(),
 			generatedAttributes,
-			burnUnusedPoints: true,
 		});
 
 		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
@@ -218,5 +192,6 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		expect(updateData["system.creation.attributePoints"]).toBe(0);
 		expect(updateData["system.creation.knowledgePoints"]).toBeUndefined();
 		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "attributeAssignmentLocked", false);
+		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "metatypeModifiersApplied", false);
 	});
 });

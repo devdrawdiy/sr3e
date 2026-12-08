@@ -12,6 +12,7 @@
    import type { Writable } from "svelte/store";
    import type { IStoreManager } from "../../../utilities/IStoreManager";
    import { StoreManager } from "../../../utilities/StoreManager.svelte";
+   import CharacterNameButton from "./CharacterNameButton.svelte";
    import Switch from "../../common-components/Switch.svelte";
 
    let {
@@ -108,7 +109,7 @@
 
 <tr>
    <td><img class="portrait" src={actor.img} alt={actor.name} /></td>
-   <td>{actor.name}</td>
+   <td><CharacterNameButton {actor} /></td>
    <td>{@render poolCell($combatMax, combatAvail, $combatSelected, combatSelected)}</td>
    <td>{@render poolCell($astralMax, astralAvail, $astralSelected, astralSelected)}</td>
    <td>{@render poolCell($hackingMax, hackingAvail, $hackingSelected, hackingSelected)}</td>

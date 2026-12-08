@@ -1,7 +1,13 @@
 {
   "sr3e": {
     "GMSCREEN": {
-      "gamemasterscreen": "Game Master's Screen"
+      "creationpoints": "Creation Points",
+      "gamemasterscreen": "Game Master's Screen",
+      "noplayers": "No players found.",
+      "player": "Player",
+      "players": "Players",
+      "quickedit": "Quick Edit",
+      "spentpooldice": "Spent Pool Dice"
     },
     "actorTypes": {
       "broadcaster": "Broadcaster",
@@ -234,7 +240,7 @@
     "guide": {
       "actorbroadcaster": "<strong>Broadcaster</strong> — a news/signal source that feeds the scrolling news ticker; not a combatant.",
       "actorcharacter": "<strong>Character</strong> — a player or NPC character: attributes, skills, gear, magic, and vehicles.",
-      "actorgmscreen": "<strong>Game Master Screen</strong> — a GM-only utility sheet for tracking every character's Karma and Dice Pools from one place.",
+      "actorgmscreen": "<strong>Game Master Screen</strong> — a GM-only utility sheet for tracking every character's Karma and Dice Pools from one place. Click a character's name to open a Quick Edit sheet where you can freely change their attributes, health, karma and skills.",
       "actormechanical": "<strong>Mechanical</strong> — a vehicle or drone, with handling, speed, armor, mounts, and its own condition monitor.",
       "actorstitle": "Actors",
       "buyingbuysuccess": "<span class=\"guide-action\">Shift+click</span> any die to buy one extra success by permanently burning 1 Karma Pool point. Works on every roll: on rolls with a target number you need at least one natural success already; open rolls (no target number) have no such requirement, so it's always available there.",
@@ -253,7 +259,7 @@
       "itemmagic": "<strong>Magic</strong> — a character's awakened tradition (Adept, Magician, etc.).",
       "itemmatrixprogram": "<strong>Matrix Program</strong> — software loaded onto a cyberdeck.",
       "itemmedical": "<strong>Medical</strong> — first aid kits, med-patches, and similar consumables.",
-      "itemmetatype": "<strong>Metatype</strong> — the character's race (Human, Elf, Dwarf, Ork, Troll); sets attribute limits.",
+      "itemmetatype": "<strong>Metatype</strong> — the character's branch of metahumanity (Human, Elf, Dwarf, Ork, Troll); sets attribute limits.",
       "itemskill": "<strong>Skill</strong> — the underlying definition backing a rollable skill entry.",
       "itemspell": "<strong>Spell</strong> — a spell in a magician's Grimoire.",
       "itemstitle": "Items",
@@ -510,7 +516,7 @@
     },
     "modal": {
       "adeptscannotlearnspells": "Adepts cannot learn spells.",
-      "attributesbelowminimum": "Attribute value, and attribute value + racial modifier, must both be at least 1: {attributes}.",
+      "attributesbelowminimum": "Attribute value, and attribute value + metatype modifier, must both be at least 1: {attributes}.",
       "awakencharacter": "Do you want {name} to awaken with {magic}?",
       "awakencharactertitle": "Awaken Character?",
       "cancel": "Cancel",

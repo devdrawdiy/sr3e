@@ -3,13 +3,13 @@ import { FLAGS } from "../../constants/flags";
 import { StoreManager } from "../../utilities/StoreManager.svelte";
 import type { IStoreManager } from "../../utilities/IStoreManager";
 import { findMetatype } from "./actorAttributes";
-import { racialModifiers, type AttributeValues } from "./attributeRules";
+import { metatypeModifiers, type AttributeValues } from "./attributeRules";
 
 const ITEM_EVENTS = ["createItem", "updateItem", "deleteItem"] as const;
 
-/** Racial modifiers of the actor's metatype, following item changes. */
-export function racialModifiersStore(actor: Actor): Readable<AttributeValues> {
-	const current = () => racialModifiers(findMetatype(actor));
+/** Metatype modifiers of the actor's metatype, following item changes. */
+export function metatypeModifiersStore(actor: Actor): Readable<AttributeValues> {
+	const current = () => metatypeModifiers(findMetatype(actor));
 
 	return readable(current(), (set) => {
 		set(current());
@@ -21,18 +21,30 @@ export function racialModifiersStore(actor: Actor): Readable<AttributeValues> {
 	});
 }
 
+/** Follows whether the stored attribute values still lack the metatype modifiers. */
+export function pendingMetatypeModifiersStore(actor: Actor): Readable<boolean> {
+	const stores = StoreManager.Instance as IStoreManager;
+	return derived(
+		[
+			stores.GetFlagStore<boolean>(actor, FLAGS.ACTOR.IS_CHARACTER_CREATION, false),
+			stores.GetFlagStore<boolean>(actor, FLAGS.ACTOR.METATYPE_MODIFIERS_APPLIED, false),
+		],
+		([inCreation, applied]) => inCreation && !applied
+	);
+}
+
 /**
- * Attribute total for derived stats (pools, movement, reaction). During creation it includes
- * the racial modifier not yet baked into the value, so the sheet previews the finished character.
+ * Attribute total for derived stats (pools, movement, reaction). Until attributes are locked it
+ * includes the metatype modifier not yet baked into the value, so the sheet previews the result.
  */
 export function attributeTotalStore(actor: Actor, attributeKey: keyof AttributeValues): Readable<number> {
 	const stores = StoreManager.Instance as IStoreManager;
 	return derived(
 		[
 			stores.GetSimpleStatROStore(actor, `attributes.${attributeKey}`),
-			stores.GetFlagStore<boolean>(actor, FLAGS.ACTOR.IS_CHARACTER_CREATION, false),
-			racialModifiersStore(actor),
+			pendingMetatypeModifiersStore(actor),
+			metatypeModifiersStore(actor),
 		],
-		([total, inCreation, modifiers]) => total + (inCreation ? modifiers[attributeKey] : 0)
+		([total, isPending, modifiers]) => total + (isPending ? modifiers[attributeKey] : 0)
 	);
 }

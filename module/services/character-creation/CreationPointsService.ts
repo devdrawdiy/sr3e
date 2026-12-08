@@ -6,25 +6,6 @@
 import { FLAGS } from "../../constants/flags";
 
 /**
- * SR3e priority tables for attributes and skills
- */
-const ATTRIBUTE_POINTS: Record<string, number> = {
-	A: 30,
-	B: 27,
-	C: 24,
-	D: 21,
-	E: 18,
-};
-
-const SKILL_POINTS: Record<string, number> = {
-	A: 50,
-	B: 40,
-	C: 34,
-	D: 30,
-	E: 27,
-};
-
-/**
  * Distribution of skill points across categories.
  * Based on SR3e rules: active skills get most points, knowledge/language get smaller pools.
  */
@@ -79,22 +60,6 @@ export class CreationPointsService {
 			case "language":
 				return system.creation?.languagePoints ?? 0;
 		}
-	}
-
-	/**
-	 * Get total attribute points based on priority level.
-	 * Used during character initialization.
-	 */
-	getTotalAttributePoints(priorityLevel: string): number {
-		return ATTRIBUTE_POINTS[priorityLevel] ?? 18;
-	}
-
-	/**
-	 * Get total skill points based on priority level.
-	 * Used during character initialization.
-	 */
-	getTotalSkillPoints(priorityLevel: string): number {
-		return SKILL_POINTS[priorityLevel] ?? 27;
 	}
 
 	/**

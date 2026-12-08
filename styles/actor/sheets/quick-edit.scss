@@ -1,0 +1,37 @@
+// Static-layout windows grow with their content, but skill lists are unbounded.
+// Matches item-core.scss's static-layout selector to outrank its overflow: visible.
+form.application.sheet.staticlayout.quick-edit section.window-content .sr3e-waterfall-wrapper {
+	max-height: 80vh;
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+.quick-edit {
+	.quick-edit-skill {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	.quick-edit-subskill {
+		margin-left: 1rem;
+	}
+}
+
+.game-master-screen .character-name-button {
+	width: auto;
+	height: auto;
+	padding: 0.15rem 0.25rem;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--highlight-color-primary);
+	text-align: left;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		text-decoration: underline;
+	}
+}

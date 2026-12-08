@@ -4,7 +4,7 @@ import { get } from "svelte/store";
 import { goblinizedAttributes } from "../metatype/goblinizedAttributes";
 import { naturalRating } from "./actorAttributes";
 import { attributeTotalStore } from "./attributeStores";
-import { completeCharacterCreation } from "./completeCharacterCreation";
+import { completeCharacterCreation, lockAttributes } from "./completeCharacterCreation";
 import { BUYABLE_ATTRIBUTES } from "./attributeRules";
 
 const warn = vi.fn();
@@ -45,8 +45,36 @@ function troll(purchased: Partial<typeof PURCHASED> = {}, flags: Record<string, 
 
 beforeEach(() => warn.mockClear());
 
+describe("lockAttributes", () => {
+	it("applies metatype modifiers, locks and opens the Intelligence pools in a single update", async () => {
+		const actor = troll({ intelligence: 5 }, { attributeAssignmentLocked: false });
+
+		expect(await lockAttributes(actor as never)).toBe(true);
+		expect(actor.update).toHaveBeenCalledTimes(1);
+		expect(actor.update.mock.calls[0]![0]).toEqual({
+			"system.attributes.strength.value": 5,
+			"system.attributes.quickness.value": 1,
+			"system.attributes.body.value": 6,
+			"system.attributes.charisma.value": 1,
+			"system.attributes.intelligence.value": 3,
+			"system.attributes.willpower.value": 1,
+			"system.creation.knowledgePoints": 15,
+			"system.creation.languagePoints": 4,
+			"flags.sr3e.metatypeModifiersApplied": true,
+			"flags.sr3e.attributeAssignmentLocked": true,
+		});
+	});
+
+	it("refuses while an attribute is below its minimum", async () => {
+		const actor = troll({ body: 0 }, { attributeAssignmentLocked: false });
+
+		expect(await lockAttributes(actor as never)).toBe(false);
+		expect(actor.update).not.toHaveBeenCalled();
+	});
+});
+
 describe("completeCharacterCreation", () => {
-	it("bakes racial modifiers (not effect modifiers) and leaves creation in a single update", async () => {
+	it("bakes metatype modifiers (not effect modifiers) and leaves creation in a single update", async () => {
 		const actor = troll();
 
 		expect(await completeCharacterCreation(actor as never)).toBe(true);
@@ -58,8 +86,16 @@ describe("completeCharacterCreation", () => {
 			"system.attributes.charisma.value": 1,
 			"system.attributes.intelligence.value": 1,
 			"system.attributes.willpower.value": 1,
+			"flags.sr3e.metatypeModifiersApplied": true,
 			"flags.sr3e.isCharacterCreation": false,
 		});
+	});
+
+	it("only leaves creation when the modifiers were applied at the attribute lock", async () => {
+		const actor = troll({ charisma: 1 }, { metatypeModifiersApplied: true });
+
+		expect(await completeCharacterCreation(actor as never)).toBe(true);
+		expect(actor.update.mock.calls[0]![0]).toEqual({ "flags.sr3e.isCharacterCreation": false });
 	});
 
 	it("refuses, names the attributes at 0 or below, and leaves locked attributes locked", async () => {
@@ -82,12 +118,18 @@ describe("completeCharacterCreation", () => {
 describe("goblinizedAttributes", () => {
 	const metatype = { type: "metatype", system: { attributeLimits: TROLL_LIMITS } } as never;
 
-	it("adds racial modifiers to a finished character, never below 1", () => {
+	it("adds metatype modifiers to a finished character, never below 1", () => {
 		const actor = troll({ body: 3, charisma: 2, intelligence: 5 }, { isCharacterCreation: false });
 
 		expect(goblinizedAttributes(actor as never, metatype)).toEqual({
 			strength: 5, quickness: 1, body: 8, charisma: 1, intelligence: 3, willpower: 1,
 		});
+	});
+
+	it("adds metatype modifiers during creation once attributes are locked with them applied", () => {
+		const actor = troll({ body: 3, charisma: 2 }, { metatypeModifiersApplied: true });
+
+		expect(goblinizedAttributes(actor as never, metatype)).toMatchObject({ body: 8, charisma: 1 });
 	});
 
 	it("leaves the modifier pending during creation, raising only locked attributes", () => {
@@ -99,8 +141,9 @@ describe("goblinizedAttributes", () => {
 });
 
 describe("attributeTotalStore", () => {
-	it("includes the pending racial modifier only during creation", () => {
+	it("includes the metatype modifier only while it is pending", () => {
 		expect(get(attributeTotalStore(troll() as never, "strength"))).toBe(1 + 2 + 4);
+		expect(get(attributeTotalStore(troll({}, { metatypeModifiersApplied: true }) as never, "strength"))).toBe(1 + 2);
 		expect(get(attributeTotalStore(troll({}, { isCharacterCreation: false }) as never, "strength"))).toBe(1 + 2);
 	});
 });
@@ -108,7 +151,7 @@ describe("attributeTotalStore", () => {
 describe("AttributeSpendingService", () => {
 	const service = AttributeSpendingService.Instance();
 
-	it("allows only increases at 0, whatever the racial modifier", () => {
+	it("allows only increases at 0, whatever the metatype modifier", () => {
 		const actor = troll({ charisma: 0, body: 0 });
 
 		for (const key of ["charisma", "body"]) {
@@ -117,7 +160,7 @@ describe("AttributeSpendingService", () => {
 		}
 	});
 
-	it("stops at the racial limit, counting the modifier", () => {
+	it("stops at the metatype limit, counting the modifier", () => {
 		const actor = troll({ body: 6, charisma: 5 });
 
 		expect(service.canIncreaseAttribute(actor as never, "body")).toBe(false);

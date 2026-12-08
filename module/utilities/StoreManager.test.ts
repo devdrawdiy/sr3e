@@ -147,3 +147,16 @@ describe("StoreManager — hook matching survives token-scoped UUIDs", () => {
         storeManager.Unsubscribe(actor);
     });
 });
+
+describe("StoreManager — flag stores", () => {
+    it("reads a missing flag as its initial value without writing, and writes real changes", () => {
+        const doc = { ...actorDocument("Actor.flags1", "flags1"), getFlag: () => undefined };
+        const store = StoreManager.Instance.GetFlagStore<boolean>(doc as never, "someFlag", false);
+
+        expect(get(store)).toBe(false);
+        expect(doc.update).not.toHaveBeenCalled();
+
+        store.set(true);
+        expect(doc.update).toHaveBeenCalledWith({ "flags.sr3e.someFlag": true }, { render: false });
+    });
+});

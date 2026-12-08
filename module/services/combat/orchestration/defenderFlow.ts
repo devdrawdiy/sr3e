@@ -1,3 +1,4 @@
+import { ensureRollSheetOpen } from "./ensureRollSheetOpen";
 import { augmentedRating } from "../../attributes/augmentedRating";
 import { registerContestStub, expireContest, getContest, resolveControllingUser, canCurrentUserActFor, submitContestResponse } from "../engine/contestCoordinator";
 import { buildDodgeSetup, buildMeleeDefenseSetup, buildSpellResistanceSetup } from "../procedures/defenseSetups";
@@ -96,13 +97,6 @@ function currentUserIsGM(): boolean {
     return !!(game.user as unknown as { isGM?: boolean }).isGM;
 }
 
-type SheetLike = { rendered?: boolean; render?: (force: boolean) => void };
-
-function ensureSheetOpen(actor: ActorLike): void {
-    const sheet = (actor as unknown as { sheet?: SheetLike }).sheet;
-    if (sheet && !sheet.rendered) sheet.render?.(true);
-}
-
 type ChatMessageStatic = { create: (data: Record<string, unknown>) => Promise<unknown> };
 
 async function sendDefenderPrompt(stub: ContestStub, defender: ActorLike): Promise<void> {
@@ -176,24 +170,24 @@ export function handleDefenderChoice(contestId: string, key: string | null | und
         if (tryOpenPrefilledResponseComposer(record, defender, contestId)) {
             claimPendingResponse(defenderId);
         }
-        ensureSheetOpen(defender);
+        ensureRollSheetOpen(defender);
         return;
     }
 
     if (key === "dodge") {
         openComposer(buildDodgeSetup(defender, contestId) as never, defender);
-        ensureSheetOpen(defender);
+        ensureRollSheetOpen(defender);
         return;
     }
 
     if (key === "spell-resistance") {
         openComposer(buildSpellResistanceSetup(defender, contestId) as never, defender);
-        ensureSheetOpen(defender);
+        ensureRollSheetOpen(defender);
         return;
     }
 
     const basis = resolveMeleeBasis(defender, record.defenseHint);
     const mode: MeleeDefenseMode = key === "full" ? "full" : "standard";
     openComposer(buildMeleeDefenseSetup(defender, basis, mode, contestId) as never, defender);
-    ensureSheetOpen(defender);
+    ensureRollSheetOpen(defender);
 }
