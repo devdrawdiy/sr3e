@@ -12,3 +12,8 @@
         0 calc(100% - #{$left-bottom} + #{$inner-offset}),
         0 calc(#{$left-top} - #{$inner-offset}));
 }
+
+@mixin neon-name-glow {
+  color: var(--neon-name-color, var(--accent-color));
+  text-shadow: 0 0 10px blueviolet, 0 0 20px #ff0033, 0 0 40px blue;
+}

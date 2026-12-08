@@ -1,3 +1,4 @@
+import { augmentedRating } from "../attributes/augmentedRating";
 import { captureHealthBaseline } from "../combat/damageApplication";
 import { stageStep, type DamageStep, type DamageTrack } from "../combat/damageMath";
 import { computeDrainOutcome, rerenderDrainMessage, type DrainOutcomeFlag, type MagicLossCheck } from "./drainRerollHandler";
@@ -116,7 +117,7 @@ async function rollMagicLossCheck(actor: ActorLike): Promise<MagicLossCheck | nu
 
     if (lostMagic) {
         await actor.update?.({
-            "system.attributes.magic.value": newMagic,
+            "system.attributes.magic.value": Number(actor.system?.attributes?.magic?.value ?? 0) - 1,
             "system.attributes.isBurnedOut": burnedOut,
         });
     }
@@ -138,11 +139,11 @@ function drainTrack(actor: ActorLike, force: number): DamageTrack {
 }
 
 function magicValue(actor: ActorLike): number {
-    return Number(actor.system?.attributes?.magic?.total ?? actor.system?.attributes?.magic?.value ?? 0);
+    return augmentedRating(actor, "magic");
 }
 
 function willpower(actor: ActorLike): number {
-    return Math.max(1, Number(actor.system?.attributes?.willpower?.total ?? actor.system?.attributes?.willpower?.value ?? 1));
+    return Math.max(1, augmentedRating(actor, "willpower", 1));
 }
 
 function sorceryDice(actor: ActorLike): number {

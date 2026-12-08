@@ -1,9 +1,8 @@
+import { augmentedRating } from "../../attributes/augmentedRating";
 import { getContest, submitContestResponse } from "../engine/contestCoordinator";
 import type { ProcedureSetup } from "./simpleSetups";
 import type { RollSnapshot, ContestExport } from "../engine/types";
 
-type AttributeMap = Record<string, { value?: number; total?: number }>;
-type ActorSystem = { attributes?: AttributeMap };
 type Defender = { system: Record<string, unknown> };
 
 // SR3E p.113: +1 TN per 3 rounds fired from burst or full-auto fire.
@@ -100,9 +99,7 @@ export function buildMeleeDefenseSetup(
 export function buildSpellResistanceSetup(defender: Defender, contestId: string): ProcedureSetup {
     const record = getContest(contestId);
     const hint = record?.defenseHint ?? { type: "attribute" as const, key: "willpower", tnLabel: "Willpower", tnMod: 0 };
-    const attrs = (defender.system as ActorSystem).attributes ?? {};
-    const attr = attrs[hint.key];
-    const dice = Math.max(1, attr?.total ?? attr?.value ?? 1);
+    const dice = Math.max(1, augmentedRating(defender, hint.key, 1));
     const force = Number(record?.exportCtx.next.args.force ?? 4);
     const targetNumber = Math.max(2, force + (hint.tnMod ?? 0));
     const modifiers = hint.tnMod

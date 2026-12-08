@@ -49,19 +49,19 @@ function baseSelections(): CharacterCreationSelections {
 }
 
 describe("CharacterInitializer.initializeCharacter", () => {
-	it("initializes all attributes to 1 and the pool to points-6 when no attributes were generated", async () => {
+	it("initializes all attributes to 0 with the full pool when no attributes were generated", async () => {
 		const testActor = actor();
 
 		await CharacterInitializer.Instance().initializeCharacter(testActor as never, baseSelections());
 
 		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
-		expect(updateData["system.attributes.strength.value"]).toBe(1);
-		expect(updateData["system.attributes.quickness.value"]).toBe(1);
-		expect(updateData["system.attributes.body.value"]).toBe(1);
-		expect(updateData["system.attributes.charisma.value"]).toBe(1);
-		expect(updateData["system.attributes.intelligence.value"]).toBe(1);
-		expect(updateData["system.attributes.willpower.value"]).toBe(1);
-		expect(updateData["system.creation.attributePoints"]).toBe(24 - 6);
+		expect(updateData["system.attributes.strength.value"]).toBe(0);
+		expect(updateData["system.attributes.quickness.value"]).toBe(0);
+		expect(updateData["system.attributes.body.value"]).toBe(0);
+		expect(updateData["system.attributes.charisma.value"]).toBe(0);
+		expect(updateData["system.attributes.intelligence.value"]).toBe(0);
+		expect(updateData["system.attributes.willpower.value"]).toBe(0);
+		expect(updateData["system.creation.attributePoints"]).toBe(24);
 		expect(updateData["system.creation.knowledgePoints"]).toBeUndefined();
 		expect(updateData["system.creation.languagePoints"]).toBeUndefined();
 		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "attributeAssignmentLocked", false);
@@ -147,18 +147,18 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		expect(skillEmbedCall).toBeUndefined();
 	});
 
-	it("burns all four creation point pools to zero when burnUnusedPoints is set, even with no rolls", async () => {
+	it("ignores burnUnusedPoints while any attribute is below 1", async () => {
 		const testActor = actor();
 		const selections = { ...baseSelections(), burnUnusedPoints: true };
 
 		await CharacterInitializer.Instance().initializeCharacter(testActor as never, selections);
 
 		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
-		expect(updateData["system.creation.attributePoints"]).toBe(0);
-		expect(updateData["system.creation.activePoints"]).toBe(0);
-		expect(updateData["system.creation.knowledgePoints"]).toBe(0);
-		expect(updateData["system.creation.languagePoints"]).toBe(0);
-		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "attributeAssignmentLocked", true);
+		expect(updateData["system.creation.attributePoints"]).toBe(24);
+		expect(updateData["system.creation.activePoints"]).toBe(Math.floor(34 * 0.6));
+		expect(updateData["system.creation.knowledgePoints"]).toBeUndefined();
+		expect(updateData["system.creation.languagePoints"]).toBeUndefined();
+		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "attributeAssignmentLocked", false);
 	});
 
 	it("burns leftover points even when attributes/skills were partially rolled", async () => {
@@ -184,5 +184,39 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		expect(updateData["system.creation.activePoints"]).toBe(0);
 		expect(updateData["system.creation.knowledgePoints"]).toBe(0);
 		expect(updateData["system.creation.languagePoints"]).toBe(0);
+	});
+
+	it("derives knowledge and language pools from Intelligence including the racial modifier", async () => {
+		const testActor = actor();
+		worldItems["metatype-ork"] = { toObject: () => ({ name: "Ork" }), system: { attributeLimits: { intelligence: 5 } } };
+		const generatedAttributes = { strength: 4, quickness: 4, body: 4, charisma: 4, intelligence: 4, willpower: 4 };
+
+		await CharacterInitializer.Instance().initializeCharacter(testActor as never, {
+			...baseSelections(),
+			metatypeId: "metatype-ork",
+			generatedAttributes,
+		});
+
+		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
+		expect(updateData["system.attributes.intelligence.value"]).toBe(4);
+		expect(updateData["system.creation.knowledgePoints"]).toBe(3 * 5);
+		expect(updateData["system.creation.languagePoints"]).toBe(4);
+	});
+
+	it("leaves an unplayable roll unlocked for the player to correct", async () => {
+		const testActor = actor();
+		const generatedAttributes = { strength: 6, quickness: 6, body: 6, charisma: 3, intelligence: 0, willpower: 3 };
+
+		await CharacterInitializer.Instance().initializeCharacter(testActor as never, {
+			...baseSelections(),
+			generatedAttributes,
+			burnUnusedPoints: true,
+		});
+
+		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
+		expect(updateData["system.attributes.intelligence.value"]).toBe(0);
+		expect(updateData["system.creation.attributePoints"]).toBe(0);
+		expect(updateData["system.creation.knowledgePoints"]).toBeUndefined();
+		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "attributeAssignmentLocked", false);
 	});
 });

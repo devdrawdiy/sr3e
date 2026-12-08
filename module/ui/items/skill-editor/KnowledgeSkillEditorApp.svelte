@@ -4,6 +4,7 @@
     import { localize } from "../../../services/utilities";
     import { StoreManager } from "../../../utilities/StoreManager.svelte";
     import type { IStoreManager } from "../../../utilities/IStoreManager";
+    import { naturalRating } from "../../../services/character-creation/actorAttributes";
     import { SkillSpendingService } from "../../../services/character-creation/SkillSpendingService";
     import type { SkillCategory } from "../../../services/character-creation/SkillSpendingService";
     import { KarmaSpendingService } from "../../../services/karma/KarmaSpendingService";
@@ -21,8 +22,7 @@
     const spendingService = SkillSpendingService.Instance();
     const karmaService = KarmaSpendingService.Instance();
 
-    const attrs = (actor.system as Record<string, any>)?.attributes ?? {};
-    const linkedAttrRating = Number(attrs["intelligence"]?.value ?? 0) + Number(attrs["intelligence"]?.modifier ?? 0);
+    const linkedAttrRating = naturalRating(actor, "intelligence");
     let committed = false;
 
     const storeManager = StoreManager.Instance as IStoreManager;

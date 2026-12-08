@@ -5,6 +5,8 @@
    import { FLAGS } from "../../../constants/flags";
    import CreationPointList from "../../common-components/CreationPointList.svelte";
    import { get } from "svelte/store";
+   import { naturalRating } from "../../../services/character-creation/actorAttributes";
+   import { requirePlayableAttributes } from "../../../services/character-creation/completeCharacterCreation";
 
    type LockModalState = {
       open: boolean;
@@ -18,7 +20,6 @@
    const activePoints = storeManager.GetRWStore<number>(actor, "creation.activePoints");
    const knowledgePoints = storeManager.GetRWStore<number>(actor, "creation.knowledgePoints");
    const languagePoints = storeManager.GetRWStore<number>(actor, "creation.languagePoints");
-   const intelligenceStore = storeManager.GetRWStore<number>(actor, "attributes.intelligence.value");
    const attributeLocked = storeManager.GetFlagStore(
       actor,
       FLAGS.ACTOR.ATTRIBUTE_ASSIGNMENT_LOCKED,
@@ -48,6 +49,7 @@
    async function showLockModal(): Promise<void> {
       const state = get(lockModalState);
       if (state.open || state.locking || $attributeLocked) return;
+      if (!requirePlayableAttributes(actor)) return;
       lockModalState.set({ open: true, locking: false });
       let confirmedLock = false;
 
@@ -63,7 +65,7 @@
             confirmedLock = true;
             lockModalState.set({ open: false, locking: true });
             await attributeLocked.update(() => true);
-            const finalInt = $intelligenceStore;
+            const finalInt = naturalRating(actor, "intelligence");
             $knowledgePoints = finalInt * 5;
             $languagePoints = Math.floor(finalInt * 1.5);
          }

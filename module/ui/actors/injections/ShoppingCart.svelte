@@ -3,6 +3,10 @@
    import { StoreManager } from "../../../utilities/StoreManager.svelte";
    import type { IStoreManager } from "../../../utilities/IStoreManager";
    import { CreationPointsService } from "../../../services/character-creation/CreationPointsService";
+   import {
+      completeCharacterCreation,
+      requirePlayableAttributes,
+   } from "../../../services/character-creation/completeCharacterCreation";
    import { FLAGS } from "../../../constants/flags";
    import { KarmaSpendingService } from "../../../services/karma/KarmaSpendingService";
 
@@ -31,6 +35,8 @@
    }
 
    async function terminateCreation() {
+      if (!requirePlayableAttributes(actor)) return;
+
       const service = CreationPointsService.Instance();
       const hasUnspentPoints = service.hasUnspentPoints(actor);
 
@@ -38,7 +44,7 @@
          const confirmed = await showWarningDialog();
          if (!confirmed) return;
       }
-      await isCharacterCreation.update(() => false);
+      if (!(await completeCharacterCreation(actor))) return;
       ui.notifications?.info("Character creation complete!");
    }
 

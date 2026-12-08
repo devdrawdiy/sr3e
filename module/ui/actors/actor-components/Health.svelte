@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onDestroy, untrack } from "svelte";
+import { attributeTotalStore } from "../../../services/character-creation/attributeStores";
 import { localize } from "../../../services/utilities";
 import type { IStoreManager } from "../../../utilities/IStoreManager";
 import { StoreManager } from "../../../utilities/StoreManager.svelte";
@@ -19,7 +20,7 @@ const stun = storeManager.GetRWStore<number>(actor, "health.stun.value");
 const physical = storeManager.GetRWStore<number>(actor, "health.physical.value");
 const penalty = storeManager.GetRWStore<number>(actor, "health.penalty.value");
 const overflow = storeManager.GetRWStore<number>(actor, "health.overflow.value");
-const body = storeManager.GetRWStore<number>(actor, "attributes.body.value");
+const augmentedBody = attributeTotalStore(actor as never, "body");
 const miraculousSurvival = storeManager.GetFlagStore<boolean>(actor, "miraculousSurvival", false);
 
 let ecgCanvas = $state<HTMLCanvasElement | null>(null);
@@ -29,7 +30,7 @@ let ecgService = $state<ElectroCardiogramService | null>(null);
 
 const stunBoxes = $derived(Array.from({ length: 10 }, (_, i) => i < $stun));
 const physicalBoxes = $derived(Array.from({ length: 10 }, (_, i) => i < $physical));
-const isDead = $derived($overflow > $body);
+const isDead = $derived($overflow > $augmentedBody);
 
 const localization = $derived(CONFIG.SR3E.HEALTH);
 const severityLabels = ["light", "medium", "serious", "deadly"];
@@ -85,7 +86,7 @@ function toggle(localIndex: number, isStun: boolean, willBeChecked: boolean) {
 }
 
 function incrementOverflow() {
-   overflow.set(Math.min($overflow + 1, 10));
+   if (!isDead) overflow.set($overflow + 1);
 }
 
 function decrementOverflow() {
@@ -201,7 +202,7 @@ function handleButtonKeypress(e: KeyboardEvent, fn: () => void) {
             <span class="attribute-value">{$penalty}</span>
          </StatCard>
          <StatCard label={localize(localization?.overflow)}>
-            <span class="attribute-value">{$overflow > 0 ? `${$overflow} / ${$body}` : 0}</span>
+            <span class="attribute-value">{$overflow > 0 ? `${$overflow} / ${$augmentedBody}` : 0}</span>
          </StatCard>
       </div>
    </div>

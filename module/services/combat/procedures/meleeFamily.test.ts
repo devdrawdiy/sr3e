@@ -33,7 +33,7 @@ describe("planStrike", () => {
         expect(p.notes).not.toContain("called-shot");
     });
     it("uses .total for STR when available", () => {
-        const a = { system: { attributes: { strength: { value: 3, total: 5 } } } };
+        const a = { system: { attributes: { strength: { value: 3, mod: 2 } } } };
         expect(planStrike(a, weapon(1)).power).toBe(6);
     });
 });

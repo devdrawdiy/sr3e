@@ -1,3 +1,4 @@
+import { augmentedRating } from "../../attributes/augmentedRating";
 import { planStrike } from "./meleeFamily";
 import { resolveLinkedSkill } from "./resolveLinkedSkill";
 import type { ProcedureSetup } from "./simpleSetups";
@@ -9,10 +10,6 @@ type WeaponSystem = {
     difficulty?: number;
     damage?: number;
     damageType?: string;
-};
-
-type ActorSystem = {
-    attributes?: Record<string, { value?: number; total?: number }>;
 };
 
 type ActorWithItems = {
@@ -41,8 +38,7 @@ export function buildMeleeSetup(
     const rollState = { dice, poolDice: 0, karmaDice: 0, targetNumber: baseTN, modifiers: mods };
     const skillName = (resolved?.skill as unknown as { name?: string })?.name ?? "Melee Attack";
     const title = resolved?.specName ?? skillName;
-    const as = actor.system as ActorSystem;
-    const str = as.attributes?.strength?.total ?? as.attributes?.strength?.value ?? 0;
+    const str = augmentedRating(actor, "strength");
     const damagePacketSnapshot = planStrike(actor, weapon, opts.situational);
 
     return {

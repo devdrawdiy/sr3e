@@ -18,6 +18,7 @@ export const MODAL_KEYS = [
   "deletematrixprogramtitle",
   "defaultsubscription",
   "defaultsubscriptiontitle",
+  "attributesbelowminimum",
   "awakencharacter",
   "awakencharactertitle",
   "goblinizecharacter",

@@ -1,3 +1,4 @@
+import { augmentedRating } from "../attributes/augmentedRating";
 import type { Modifier } from "./modifierList";
 import { sumMods } from "./modifierList";
 import { resolveSubSchema, type SkillSystem } from "./procedures/resolveLinkedSkill";
@@ -9,19 +10,6 @@ export type DefaultingResult = {
     dice: number;
     mods: Modifier[];
 };
-
-type ActorSystem = {
-    attributes?: Record<string, { value?: number; total?: number }>;
-};
-
-// Matches the attr?.total ?? attr?.value pattern used everywhere else
-// attribute ratings are read (e.g. simpleSetups.ts, spellDrain.ts) — .total
-// is the derived value+mod sum; there is no separate .modifier field.
-function attributeRating(actor: { system: Record<string, unknown> }, key: string): number {
-    const attrs = (actor.system as ActorSystem).attributes ?? {};
-    const attr = attrs[key];
-    return attr?.total ?? attr?.value ?? 0;
-}
 
 export function computeDefaulting(
     skill: { system: Record<string, unknown> } | null,
@@ -38,7 +26,7 @@ export function computeDefaulting(
 
     if (skill === null) {
         if (linkedAttributeKey === null) return none;
-        const dice = attributeRating(caller, linkedAttributeKey);
+        const dice = augmentedRating(caller, linkedAttributeKey);
         return {
             mode: "attribute",
             dice,

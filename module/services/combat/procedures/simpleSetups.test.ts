@@ -6,8 +6,8 @@ const skill = (id: string, value: number, specs: Array<{ value?: number; name?: 
     system: { skillType: "active", activeSkill: { value, linkedAttribute: attr, specializations: specs } },
 });
 
-const actor = (skills: ReturnType<typeof skill>[], attrs: Record<string, { value: number; total?: number }> = {}) => ({
-    system: { attributes: { agility: { value: 5, total: 5 }, reaction: { value: 4, total: 4 }, ...attrs } },
+const actor = (skills: ReturnType<typeof skill>[], attrs: Record<string, { value: number; mod?: number }> = {}) => ({
+    system: { attributes: { agility: { value: 5 }, reaction: { value: 4 }, ...attrs } },
     items: {
         get: (id: string) => skills.find(i => i.id === id),
         contents: skills,
@@ -21,7 +21,7 @@ describe("buildSkillSetup", () => {
         expect(s.rollState.dice).toBe(4);
     });
     it("TN is a flat 4, regardless of the linked attribute's rating — symmetric for challenges", () => {
-        const a = actor([skill("s1", 4, [], "reaction")], { reaction: { value: 6, total: 6 } });
+        const a = actor([skill("s1", 4, [], "reaction")], { reaction: { value: 6 } });
         const s = buildSkillSetup(a, "s1");
         expect(s.rollState.targetNumber).toBe(4);
     });
@@ -89,11 +89,11 @@ describe("buildSkillSetup", () => {
 });
 
 describe("buildAttributeSetup", () => {
-    it("dice from attribute total", () => {
-        const a = actor([], { strength: { value: 3, total: 5 } });
+    it("dice from the augmented rating", () => {
+        const a = actor([], { strength: { value: 3, mod: 2 } });
         expect(buildAttributeSetup(a, "strength").rollState.dice).toBe(5);
     });
-    it("dice falls back to value if no total", () => {
+    it("dice equals value without modifiers", () => {
         const a = actor([], { strength: { value: 3 } });
         expect(buildAttributeSetup(a, "strength").rollState.dice).toBe(3);
     });
@@ -117,7 +117,7 @@ describe("buildAttributeSetup", () => {
     it("merges a matching adept-power TN modifier for an adept character", () => {
         const magic = { type: "magic", system: { awakened: { archetype: "adept" } } };
         const power = { type: "adeptpower", name: "Attribute Boost", system: { tnModifiers: [{ targetKind: "attribute", targetId: "strength", modifier: -1 }] } };
-        const a = actor([], { strength: { value: 3, total: 5 } });
+        const a = actor([], { strength: { value: 3, mod: 2 } });
         a.items.contents = [...a.items.contents, magic, power] as never;
         const s = buildAttributeSetup(a, "strength");
         expect(s.rollState.modifiers).toEqual([expect.objectContaining({ name: "Attribute Boost", value: -1 })]);

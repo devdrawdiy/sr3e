@@ -1,0 +1,38 @@
+import { derived, readable, type Readable } from "svelte/store";
+import { FLAGS } from "../../constants/flags";
+import { StoreManager } from "../../utilities/StoreManager.svelte";
+import type { IStoreManager } from "../../utilities/IStoreManager";
+import { findMetatype } from "./actorAttributes";
+import { racialModifiers, type AttributeValues } from "./attributeRules";
+
+const ITEM_EVENTS = ["createItem", "updateItem", "deleteItem"] as const;
+
+/** Racial modifiers of the actor's metatype, following item changes. */
+export function racialModifiersStore(actor: Actor): Readable<AttributeValues> {
+	const current = () => racialModifiers(findMetatype(actor));
+
+	return readable(current(), (set) => {
+		set(current());
+		const onItemChange = (item: Item) => {
+			if (item.parent?.id === actor.id) set(current());
+		};
+		const hooks = ITEM_EVENTS.map((event) => ({ event, id: Hooks.on(event, onItemChange as never) }));
+		return () => hooks.forEach(({ event, id }) => Hooks.off(event, id));
+	});
+}
+
+/**
+ * Attribute total for derived stats (pools, movement, reaction). During creation it includes
+ * the racial modifier not yet baked into the value, so the sheet previews the finished character.
+ */
+export function attributeTotalStore(actor: Actor, attributeKey: keyof AttributeValues): Readable<number> {
+	const stores = StoreManager.Instance as IStoreManager;
+	return derived(
+		[
+			stores.GetSimpleStatROStore(actor, `attributes.${attributeKey}`),
+			stores.GetFlagStore<boolean>(actor, FLAGS.ACTOR.IS_CHARACTER_CREATION, false),
+			racialModifiersStore(actor),
+		],
+		([total, inCreation, modifiers]) => total + (inCreation ? modifiers[attributeKey] : 0)
+	);
+}

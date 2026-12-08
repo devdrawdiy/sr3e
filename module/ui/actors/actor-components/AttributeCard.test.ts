@@ -11,19 +11,23 @@ function getProperty(obj: unknown, path: string): unknown {
 (globalThis as Record<string, unknown>).foundry = { utils: { getProperty } };
 (globalThis as Record<string, unknown>).CONFIG = { SR3E: {} };
 
-function actor() {
+let nextId = 0;
+
+function actor(flags: Record<string, unknown> = {}, body = 3) {
     return {
-        uuid: "Actor.a1",
+        uuid: `Actor.a${nextId++}`,
         id: "a1",
         documentName: "Actor",
         system: {
             attributes: {
+                body: { value: body, mod: 2 },
                 essence: { value: 6, mod: -2 },
                 magic: { value: 6 },
             },
             creation: { attributePoints: 0 },
         },
-        getFlag: vi.fn(),
+        items: [],
+        getFlag: (_scope: string, key: string) => flags[key],
         update: vi.fn().mockResolvedValue(undefined),
     };
 }
@@ -53,5 +57,26 @@ describe("AttributeCard", () => {
         });
 
         expect(screen.getByRole("button", { name: /magic/i })).toBeTruthy();
+    });
+
+    it.each([
+        { body: 3, racialModifier: -1, text: "3(-1)", deficient: false },
+        { body: 0, racialModifier: 5, text: "0(5)", deficient: true },
+        { body: 1, racialModifier: 5, text: "1(5)", deficient: false },
+        { body: 1, racialModifier: -1, text: "1(-1)", deficient: true },
+    ])("shows $text during creation", ({ body, racialModifier, text, deficient }) => {
+        render(AttributeCard, {
+            props: { actor: actor({ isCharacterCreation: true }, body) as never, attributeKey: "body", label: "Body", racialModifier },
+        });
+
+        expect(screen.getByText(text).classList.contains("attribute-value--deficient")).toBe(deficient);
+    });
+
+    it("shows the augmented value in the parenthesis after creation", () => {
+        render(AttributeCard, {
+            props: { actor: actor({ isCharacterCreation: false }) as never, attributeKey: "body", label: "Body", racialModifier: 5 },
+        });
+
+        expect(screen.getByText("3(5)")).toBeTruthy();
     });
 });

@@ -11,7 +11,7 @@
    import LabeledBoolean from "../items/LabeledBoolean.svelte";
    import { pickImagePath } from "../../services/utilities";
    import AttributeRandomizerComponent from "./AttributeRandomizerComponent.svelte";
-   import type { AttributeValues } from "../../services/character-creation/AttributeRandomizerService";
+   import { applyModifiers, attributesBelowMinimum, racialModifiers, type AttributeValues } from "../../services/character-creation/attributeRules";
    import SkillCategoryChecklist from "./SkillCategoryChecklist.svelte";
    import type { SkillSelection } from "../../services/character-creation/SkillRandomizerService";
 
@@ -57,6 +57,13 @@
 
    const metatypeItem = $derived(
       game.items?.get(selectedMetatype) as Item | undefined,
+   );
+   const modifiers = $derived(racialModifiers(metatypeItem));
+   const naturalAttributes = $derived(
+      generatedAttributes ? applyModifiers(generatedAttributes, modifiers) : null,
+   );
+   const hasPlayableRoll = $derived(
+      generatedAttributes !== null && attributesBelowMinimum(generatedAttributes, modifiers).length === 0,
    );
    const defaultCharacterIcon = "systems/sr3e/textures/svgrepo/person-circle-svgrepo-com.svg";
    const metatypeImage = $derived(metatypeItem?.img || defaultCharacterIcon);
@@ -116,8 +123,8 @@
          height: characterHeight,
          weight: characterWeight,
          generatedAttributes: generatedAttributes ?? undefined,
-         skillSelections: skillSelections.length > 0 ? skillSelections : undefined,
-         burnUnusedPoints: extendedRandomization && burnUnusedPoints ? true : undefined,
+         skillSelections: hasPlayableRoll && skillSelections.length > 0 ? skillSelections : undefined,
+         burnUnusedPoints: hasPlayableRoll && burnUnusedPoints ? true : undefined,
       });
    }
 
@@ -389,7 +396,8 @@
                <LabeledBoolean
                   key="burnUnusedPoints"
                   label="Burn Unused Points"
-                  value={burnUnusedPoints}
+                  value={burnUnusedPoints && hasPlayableRoll}
+                  disabled={!hasPlayableRoll}
                   onUpdate={(val) => (burnUnusedPoints = val)}
                />
             {/if}
@@ -420,7 +428,7 @@
                onClear={clearSkillSelections}
             />
          </SheetCard>
-         {#if generatedAttributes}
+         {#if hasPlayableRoll}
             <SheetCard>
                {#key skillsResetKey}
                   <SkillCategoryChecklist
@@ -428,7 +436,7 @@
                      label="Active"
                      magicId={selectedMagic}
                      skillPriority={selectedSkill}
-                     {generatedAttributes}
+                     generatedAttributes={naturalAttributes}
                      bind:skillSelections={activeSkillSelections}
                   />
                {/key}
@@ -440,7 +448,7 @@
                      label="Knowledge"
                      magicId={selectedMagic}
                      skillPriority={selectedSkill}
-                     {generatedAttributes}
+                     generatedAttributes={naturalAttributes}
                      bind:skillSelections={knowledgeSkillSelections}
                   />
                {/key}
@@ -452,7 +460,7 @@
                      label="Language"
                      magicId={selectedMagic}
                      skillPriority={selectedSkill}
-                     {generatedAttributes}
+                     generatedAttributes={naturalAttributes}
                      bind:skillSelections={languageSkillSelections}
                   />
                {/key}

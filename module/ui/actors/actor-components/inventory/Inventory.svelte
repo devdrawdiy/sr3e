@@ -1,4 +1,5 @@
 <script lang="ts">
+   import { attributeTotalStore } from "../../../../services/character-creation/attributeStores";
    import { setupPackery } from "../../../../ui/Packery/setupPackery";
    import { StoreManager } from "../../../../utilities/StoreManager.svelte";
    import { onDestroy, untrack } from "svelte";
@@ -25,7 +26,9 @@
       storeManager.Unsubscribe(actor);
    });
 
-   const strengthStore = storeManager.GetSimpleStatROStore(actor, "attributes.strength");
+   const strengthStore = isVehicle
+      ? storeManager.GetSimpleStatROStore(actor, "attributes.strength")
+      : attributeTotalStore(actor as never, "strength");
    const loadStore = storeManager.GetSimpleStatROStore(actor, "load");
    const hardpointCapacityStore = storeManager.GetSimpleStatROStore(actor, "mounts.hardpoints");
    const firmpointCapacityStore = storeManager.GetSimpleStatROStore(actor, "mounts.firmpoints");

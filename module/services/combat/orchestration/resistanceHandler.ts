@@ -1,3 +1,4 @@
+import { augmentedRating } from "../../attributes/augmentedRating";
 import { executeResistanceRoll } from "./resistanceFlow";
 import { openComposer } from "../procedures/composerService";
 import { canCurrentUserActFor } from "../engine/contestCoordinator";
@@ -11,8 +12,7 @@ type DefenderLike = {
 };
 
 function bodyRating(defender: DefenderLike): number {
-    const attrs = (defender.system as { attributes?: Record<string, { value?: number; total?: number }> }).attributes ?? {};
-    return attrs.body?.total ?? attrs.body?.value ?? 1;
+    return augmentedRating(defender, "body", 1);
 }
 
 export function buildResistanceSetup(defender: DefenderLike, prep: ResistancePrep): ProcedureSetup {

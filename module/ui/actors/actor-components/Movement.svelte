@@ -1,4 +1,5 @@
 <script lang="ts">
+   import { attributeTotalStore } from "../../../services/character-creation/attributeStores";
    import { onDestroy, untrack } from "svelte";
    import { localize } from "../../../services/utilities";
    import type { IStoreManager } from "../../../utilities/IStoreManager";
@@ -15,7 +16,7 @@
 
    storeManager.Subscribe(actor);
 
-   const quicknessStore = storeManager.GetSimpleStatROStore(actor, "attributes.quickness");
+   const quicknessStore = attributeTotalStore(actor, "quickness");
    const walking = storeManager.GetSimpleStatROStore(actor, "movement.walking");
    const walkingValue = storeManager.GetRWStore<number>(
       actor,

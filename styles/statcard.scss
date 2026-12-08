@@ -124,6 +124,10 @@
 	font-weight: bold;
 	color: #fff;
 	text-shadow: 0 0 8px rgba(0, 255, 200, 0.5);
+
+	&--deficient {
+		@include neon-name-glow;
+	}
 }
 
 .attribute-card-outline:has(.pool-active) {

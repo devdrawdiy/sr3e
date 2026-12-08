@@ -1,3 +1,4 @@
+import { HUMAN_ATTRIBUTE_LIMIT } from "../../services/character-creation/attributeRules";
 export default class MetatypeModel extends foundry.abstract.TypeDataModel<
   MetatypeSchema,
   BaseItem
@@ -31,32 +32,32 @@ export default class MetatypeModel extends foundry.abstract.TypeDataModel<
       attributeLimits: new SchemaField({
         strength: new NumberField({
           required: true,
-          initial: 0,
+          initial: HUMAN_ATTRIBUTE_LIMIT,
           integer: true,
         }),
         quickness: new NumberField({
           required: true,
-          initial: 0,
+          initial: HUMAN_ATTRIBUTE_LIMIT,
           integer: true,
         }),
         body: new NumberField({
           required: true,
-          initial: 0,
+          initial: HUMAN_ATTRIBUTE_LIMIT,
           integer: true,
         }),
         charisma: new NumberField({
           required: true,
-          initial: 0,
+          initial: HUMAN_ATTRIBUTE_LIMIT,
           integer: true,
         }),
         intelligence: new NumberField({
           required: true,
-          initial: 0,
+          initial: HUMAN_ATTRIBUTE_LIMIT,
           integer: true,
         }),
         willpower: new NumberField({
           required: true,
-          initial: 0,
+          initial: HUMAN_ATTRIBUTE_LIMIT,
           integer: true,
         }),
       }),

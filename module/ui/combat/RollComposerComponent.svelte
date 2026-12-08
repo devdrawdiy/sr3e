@@ -12,6 +12,7 @@ import {
     unregisterComposerForActor,
 } from "../../services/combat/procedures/composerService.svelte";
 import { executeProcedure } from "../../services/combat/orchestration/executeProcedure";
+import { availablePoolDice } from "../../services/combat/procedures/availablePoolDice";
 import { spendProcedureFocus, spendProcedurePool } from "../../services/combat/procedures/poolSpend";
 import type { IStoreManager } from "../../utilities/IStoreManager";
 import { StoreManager } from "../../utilities/StoreManager.svelte";
@@ -160,8 +161,7 @@ export function open(newSetup: ProcedureSetup): void {
     composerState.poolAvailableOverrides = newSetup.poolAvailableOverrides ?? null;
 
     if (newSetup.initialPoolKey) {
-        const pool = (actor.system as any)?.dicePools?.[newSetup.initialPoolKey];
-        const rawAvailable = Math.max(0, (pool?.value ?? 0) - (pool?.spent ?? 0));
+        const rawAvailable = availablePoolDice(actor, newSetup.initialPoolKey);
         const cap = composerState.poolAvailableOverrides?.[newSetup.initialPoolKey];
         composerState.selectedPoolKey = newSetup.initialPoolKey;
         composerState.poolAvailable = cap != null ? Math.min(rawAvailable, cap) : rawAvailable;

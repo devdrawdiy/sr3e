@@ -1,3 +1,5 @@
+import { augmentedRating } from "../../attributes/augmentedRating";
+import { availablePoolDice } from "./availablePoolDice";
 import { resolveLinkedSkill } from "./resolveLinkedSkill";
 import type { DefenseHint, ContestExport, RollState } from "../engine/types";
 import type { Modifier } from "../modifierList";
@@ -86,8 +88,6 @@ type ActorWithItems = {
     items: { get?: (id: string) => SkillItem | undefined; contents?: SkillItem[] };
 };
 
-type AttributeMap = Record<string, { value?: number; total?: number }>;
-
 export function buildSkillSetup(
     actor: ActorWithItems,
     skillId: string,
@@ -154,9 +154,7 @@ export function buildAttributeSetup(
     attributeKey: string,
     title?: string,
 ): ProcedureSetup {
-    const attrs = (actor.system as { attributes?: AttributeMap }).attributes ?? {};
-    const attr = attrs[attributeKey];
-    const dice = attr?.total ?? attr?.value ?? 0;
+    const dice = augmentedRating(actor, attributeKey);
 
     const mods = scanTnModifiers(actor, "attribute", attributeKey);
     const rollState: RollState = { dice, poolDice: 0, karmaDice: 0, targetNumber: 4, modifiers: mods };
@@ -188,8 +186,7 @@ export function buildDicePoolSetup(
     poolKey: string,
     title: string,
 ): ProcedureSetup {
-    const pools = (actor.system as { dicePools?: Record<string, { value?: number }> }).dicePools ?? {};
-    const dice = pools[poolKey]?.value ?? 0;
+    const dice = availablePoolDice(actor, poolKey);
     const rollState: RollState = { dice, poolDice: 0, karmaDice: 0, targetNumber: 4, modifiers: [] };
 
     return {
