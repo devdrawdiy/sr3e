@@ -5,7 +5,8 @@ import MechanicalModel from "./module/models/actors/MechanicalModel";
 import { sr3e } from "./lang/config";
 import { configkeys, hooks, typekeys } from "./types/configuration-keys";
 import CharacterActorSheet from "./module/sheets/actors/CharacterSheet";
-import { CharacterQuickEditSheet } from "./module/sheets/actors/CharacterQuickEditSheet";
+import { registerQuickEditAccessSetting } from "./module/services/quick-edit/quickEditAccess";
+import { onQuickEditAccessChange, syncQuickEditRegistration } from "./module/services/quick-edit/quickEditSheetRegistration";
 import BroadcasterSheet from "./module/sheets/actors/BroadcasterSheet";
 import GameMasterScreenSheet from "./module/sheets/actors/GameMasterScreenSheet";
 import MechanicalSheet from "./module/sheets/actors/MechanicalSheet";
@@ -125,20 +126,6 @@ function registerDocumentTypes(registrations: SR3EDocumentRegistration[]): void 
    });
 }
 
-function registerQuickEditSheetForGM(): void {
-   if (!(game.user as any)?.isGM) return;
-   (foundry.applications.apps.DocumentSheetConfig as any).registerSheet(
-      Actor,
-      configkeys.sr3e,
-      CharacterQuickEditSheet,
-      {
-         types: [typekeys.character],
-         label: CONFIG.SR3E.GMSCREEN.quickedit,
-         canBeDefault: false,
-      }
-   );
-}
-
 async function registerHooks(): Promise<void> {
    console.log("SR3E | Registering system hooks");
 
@@ -180,6 +167,7 @@ async function registerHooks(): Promise<void> {
       registerWindowFocusBlurSettings();
       registerHealthAnimationSettings();
       registerPerformanceSettingsMenu();
+      registerQuickEditAccessSetting(onQuickEditAccessChange);
       registerGuideKeybinding();
 
       // Dynamic imports AFTER configure() has run
@@ -320,7 +308,7 @@ async function registerHooks(): Promise<void> {
    });
 
    // game.user is unavailable during init, and Foundry builds its sheet list right after setup.
-   Hooks.once(hooks.setup, registerQuickEditSheetForGM);
+   Hooks.once(hooks.setup, syncQuickEditRegistration);
 
    Hooks.once(hooks.ready, () => {
       applySheetColorSettings();

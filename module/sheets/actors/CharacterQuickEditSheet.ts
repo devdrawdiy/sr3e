@@ -4,9 +4,10 @@ import CharacterActorSheet from "./CharacterSheet";
 import { SR3EActorBase } from "./SR3EActorBase";
 
 /**
- * GM-only editor for a character's base values, selectable through Configure Sheet.
- * Registered on GM clients only: the choice is stored on the actor and shared by everyone,
- * and Foundry falls back to the default sheet on clients where the chosen one is missing.
+ * Editor for a character's base values, selectable through Configure Sheet. Registered only
+ * for GMs and players granted access on the Game Master's Screen: the choice is stored on
+ * the actor and shared by everyone, and Foundry falls back to the default sheet on clients
+ * where the chosen one is missing.
  */
 export class CharacterQuickEditSheet extends SR3EActorBase {
 	// Foundry persists sheet choices by class name, which minification would otherwise change per build.

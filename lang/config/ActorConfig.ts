@@ -11,6 +11,9 @@ export const CHARACTER_KEYS = [
 export const GMSCREEN_KEYS = [
   "creationpoints",
   "gamemasterscreen",
+  "noplayers",
+  "player",
+  "players",
   "quickedit",
   "spentpooldice",
 ] as const;

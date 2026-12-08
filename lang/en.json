@@ -3,6 +3,9 @@
     "GMSCREEN": {
       "creationpoints": "Creation Points",
       "gamemasterscreen": "Game Master's Screen",
+      "noplayers": "No players found.",
+      "player": "Player",
+      "players": "Players",
       "quickedit": "Quick Edit",
       "spentpooldice": "Spent Pool Dice"
     },
