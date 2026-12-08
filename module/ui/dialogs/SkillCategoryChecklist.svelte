@@ -13,7 +13,7 @@ interface Props {
    category: SkillCategory;
    label: string;
    magicId: string;
-   skillPriority: string;
+   skillPoints: number;
    generatedAttributes: AttributeValues | null;
    skillSelections: SkillSelection[];
 }
@@ -22,7 +22,7 @@ let {
    category,
    label,
    magicId,
-   skillPriority,
+   skillPoints,
    generatedAttributes,
    skillSelections = $bindable([]),
 }: Props = $props();
@@ -61,8 +61,7 @@ const canRandomize = $derived(!!generatedAttributes);
 function pool(): number {
    if (!generatedAttributes) return 0;
    if (category === "active") {
-      const totalSkillPoints = pointsService.getTotalSkillPoints(skillPriority);
-      return pointsService.getDistributedSkillPoints(totalSkillPoints, "active");
+      return pointsService.getDistributedSkillPoints(skillPoints, "active");
    }
    if (category === "knowledge") return generatedAttributes.intelligence * 5;
    return Math.floor(generatedAttributes.intelligence * 1.5);

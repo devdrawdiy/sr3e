@@ -24,9 +24,9 @@ import { totalCostForRating, type SkillSelection } from "./SkillRandomizerServic
 export interface CharacterCreationSelections {
 	metatypeId: string;
 	magicId: string;
-	attributePriority: string;
-	skillPriority: string;
-	resourcePriority: string;
+	attributePoints: number;
+	skillPoints: number;
+	startingNuyen: number;
 	age: number;
 	height: number;
 	weight: number;
@@ -34,33 +34,6 @@ export interface CharacterCreationSelections {
 	skillSelections?: SkillSelection[];
 	burnUnusedPoints?: boolean;
 }
-
-/**
- * SR3e priority tables for attributes and skills
- */
-const ATTRIBUTE_POINTS: Record<string, number> = {
-	A: 30,
-	B: 27,
-	C: 24,
-	D: 21,
-	E: 18,
-};
-
-const SKILL_POINTS: Record<string, number> = {
-	A: 50,
-	B: 40,
-	C: 34,
-	D: 30,
-	E: 27,
-};
-
-const RESOURCE_NUYEN: Record<string, number> = {
-	A: 1000000,
-	B: 400000,
-	C: 90000,
-	D: 20000,
-	E: 5000,
-};
 
 /**
  * Character initializer service.
@@ -82,9 +55,8 @@ export class CharacterInitializer {
 	 * @param selections - Character creation selections including priorities and physical traits
 	 */
 	async initializeCharacter(actor: SR3EActor, selections: CharacterCreationSelections): Promise<void> {
-		// Step 1: Calculate attribute and skill points from priorities
-		const attributePoints = ATTRIBUTE_POINTS[selections.attributePriority];
-		const skillPoints = SKILL_POINTS[selections.skillPriority]!;
+		// Step 1: Read the chosen attribute and skill points
+		const { attributePoints, skillPoints } = selections;
 		const pointsService = CreationPointsService.Instance();
 
 		// Step 2: Prepare actor update data
@@ -102,14 +74,14 @@ export class CharacterInitializer {
 		const activeSkillPool = pointsService.getDistributedSkillPoints(skillPoints, "active");
 		const remainders = this.#computeSkillPoolRemainders(skillSelections, generated, activeSkillPool);
 
-		// Creation points from the priority tables.
+		// Creation points from the chosen priorities or custom amounts.
 		// Knowledge/language pools are normally calculated from final Intelligence at attribute-lock time
 		// (AttributePointsState's lock-modal confirm), not here. If the player used the Attribute
 		// Randomizer, the pool is fully spent (0) and that lock already happened implicitly, so the
 		// same knowledge/language derivation runs immediately instead of waiting on the modal.
 		const spentAttributePoints = Object.values(purchased).reduce((total, value) => total + value, 0);
-		const finalAttributePoints = startsLocked ? 0 : attributePoints! - spentAttributePoints;
-		// Skill pools default to the full priority-derived amount, then get overridden with the real
+		const finalAttributePoints = startsLocked ? 0 : attributePoints - spentAttributePoints;
+		// Skill pools default to the full chosen amount, then get overridden with the real
 		// remainder if the player rolled skills (NOT forced to 0 — specialization assignment stays a
 		// manual step, so the unspent-points gate must reflect reality) unless burnUnusedPoints below.
 		let finalActivePoints = remainders.active ?? activeSkillPool;
@@ -158,7 +130,7 @@ export class CharacterInitializer {
 		}
 
 		// Step 5: Create starting resources as a credit stick
-		await actor.createEmbeddedDocuments("Item", [this.#startingCreditStick(selections.resourcePriority)]);
+		await actor.createEmbeddedDocuments("Item", [this.#startingCreditStick(selections.startingNuyen)]);
 
 		// Step 6: Handle magic awakening for priority A or B
 		const magicPriority = this.#getMagicPriorityFromId(selections.magicId);
@@ -269,12 +241,12 @@ export class CharacterInitializer {
 		return data;
 	}
 
-	#startingCreditStick(resourcePriority: string): Record<string, unknown> {
+	#startingCreditStick(amount: number): Record<string, unknown> {
 		return {
 			name: localize(CONFIG.SR3E.TRANSACTION.startingcreditstick),
 			type: "transaction",
 			system: {
-				amount: RESOURCE_NUYEN[resourcePriority] ?? 0,
+				amount,
 				recurrent: false,
 				isCreditStick: true,
 				type: "asset",

@@ -39,9 +39,9 @@ function baseSelections(): CharacterCreationSelections {
 	return {
 		metatypeId: "metatype1",
 		magicId: "magic1",
-		attributePriority: "C",
-		skillPriority: "C",
-		resourcePriority: "E",
+		attributePoints: 24,
+		skillPoints: 34,
+		startingNuyen: 5000,
 		age: 25,
 		height: 175,
 		weight: 75,
@@ -49,6 +49,19 @@ function baseSelections(): CharacterCreationSelections {
 }
 
 describe("CharacterInitializer.initializeCharacter", () => {
+	it("uses custom points and nuyen in the regular flow", async () => {
+		const testActor = actor();
+		const selections = { ...baseSelections(), attributePoints: 42, skillPoints: 100, startingNuyen: 123456 };
+
+		await CharacterInitializer.Instance().initializeCharacter(testActor as never, selections);
+
+		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
+		expect(updateData["system.creation.attributePoints"]).toBe(42);
+		expect(updateData["system.creation.activePoints"]).toBe(60);
+		const items = testActor.createEmbeddedDocuments.mock.calls.flatMap(([, data]) => data);
+		expect(items.find((item) => item.type === "transaction").system.amount).toBe(123456);
+	});
+
 	it("initializes all attributes to 0 with the full pool when no attributes were generated", async () => {
 		const testActor = actor();
 
@@ -119,7 +132,7 @@ describe("CharacterInitializer.initializeCharacter", () => {
 
 		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
 		// Pistols: linked to Quickness (5), rating 3 -> all 3 levels below 5 -> cost 1 each -> spent 3
-		const activePool = Math.floor(34 * 0.6); // skillPriority C -> 34 total, 60% active
+		const activePool = Math.floor(34 * 0.6); // 34 total, 60% active
 		expect(updateData["system.creation.activePoints"]).toBe(activePool - 3);
 		// Streetwise: linked to Intelligence (4), rating 2 -> both levels below 4 -> cost 1 each -> spent 2
 		expect(updateData["system.creation.knowledgePoints"]).toBe(4 * 5 - 2);

@@ -1,9 +1,6 @@
 <script lang="ts">
    import { CharacterCreationService } from "../../services/character-creation/CharacterCreationService";
-   import {
-      AGE_PHASES,
-      PRIORITY_TABLES,
-   } from "../../../types/character-creation";
+   import { AGE_PHASES } from "../../../types/character-creation";
    import { untrack } from "svelte";
    import SheetCard from "../common-components/SheetCard.svelte";
    import PackeryGrid from "../common-components/PackeryGrid.svelte";
@@ -11,8 +8,10 @@
    import LabeledBoolean from "../items/LabeledBoolean.svelte";
    import { pickImagePath } from "../../services/utilities";
    import AttributeRandomizerComponent from "./AttributeRandomizerComponent.svelte";
-   import { applyModifiers, attributesBelowMinimum, racialModifiers, type AttributeValues } from "../../services/character-creation/attributeRules";
+   import { applyModifiers, attributesBelowMinimum, mapAttributes, minimumPurchase, racialModifiers, type AttributeValues } from "../../services/character-creation/attributeRules";
    import SkillCategoryChecklist from "./SkillCategoryChecklist.svelte";
+   import PriorityPointsField from "./PriorityPointsField.svelte";
+   import { emptyPointChoice, pointsFor, withoutRepeats } from "../../services/character-creation/priorityPoints";
    import type { SkillSelection } from "../../services/character-creation/SkillRandomizerService";
 
    const { actorName: _actorName, onSubmit, onCancel } = $props<{
@@ -30,9 +29,13 @@
    let characterWeight = $state(75);
    let selectedMetatype = $state("");
    let selectedMagic = $state("");
-   let selectedAttribute = $state("");
-   let selectedSkill = $state("");
-   let selectedResource = $state("");
+   let freePriorities = $state(false);
+   let attributeChoice = $state.raw(emptyPointChoice());
+   let skillChoice = $state.raw(emptyPointChoice());
+   let resourceChoice = $state.raw(emptyPointChoice());
+   const attributePoints = $derived(pointsFor("attributes", attributeChoice));
+   const skillPoints = $derived(pointsFor("skills", skillChoice));
+   const startingNuyen = $derived(pointsFor("resources", resourceChoice));
    let extendedRandomization = $state(false);
    let burnUnusedPoints = $state(false);
    let generatedAttributes = $state<AttributeValues | null>(null);
@@ -50,15 +53,18 @@
    const canCreate = $derived(
       selectedMetatype &&
          selectedMagic &&
-         selectedAttribute &&
-         selectedSkill &&
-         selectedResource,
+         attributePoints !== undefined &&
+         skillPoints !== undefined &&
+         startingNuyen !== undefined,
    );
 
    const metatypeItem = $derived(
       game.items?.get(selectedMetatype) as Item | undefined,
    );
    const modifiers = $derived(racialModifiers(metatypeItem));
+   const minimumAttributePoints = $derived(
+      Object.values(mapAttributes((key) => minimumPurchase(modifiers[key]))).reduce((total, points) => total + points, 0),
+   );
    const naturalAttributes = $derived(
       generatedAttributes ? applyModifiers(generatedAttributes, modifiers) : null,
    );
@@ -88,27 +94,30 @@
       return phase?.text ?? "";
    });
 
-   let usedPriorities = $state<string[]>([]);
-
-   $effect(() => {
-      const arr: string[] = [];
-      const meta = metatypeOptions.find(
-         (o) => o.foundryitemid === selectedMetatype,
-      );
-      if (meta) arr.push(meta.priority);
-      const magic = magicOptions.find((o) => o.foundryitemid === selectedMagic);
-      if (magic) arr.push(magic.priority);
-      if (selectedAttribute) arr.push(selectedAttribute);
-      if (selectedSkill) arr.push(selectedSkill);
-      if (selectedResource) arr.push(selectedResource);
-      usedPriorities = arr;
-   });
+   const metatypePriority = $derived(
+      metatypeOptions.find((o) => o.foundryitemid === selectedMetatype)?.priority ?? "",
+   );
+   const magicPriority = $derived(
+      magicOptions.find((o) => o.foundryitemid === selectedMagic)?.priority ?? "",
+   );
+   const usedPriorities = $derived(
+      freePriorities
+         ? []
+         : [metatypePriority, magicPriority, attributeChoice.priority, skillChoice.priority, resourceChoice.priority],
+   );
 
    $effect(() => {
       selectedMetatype;
-      selectedAttribute;
+      attributePoints;
       generatedAttributes = null;
    });
+
+   // Rolled skills were paid for from the previous amount, so a new one invalidates them.
+   $effect(() => {
+      skillPoints;
+      untrack(clearSkillSelections);
+   });
+
    function handleSubmit(event: Event) {
       event.preventDefault();
       onSubmit({
@@ -116,9 +125,9 @@
          img: characterImage,
          metatypeId: selectedMetatype,
          magicId: selectedMagic,
-         attributePriority: selectedAttribute,
-         skillPriority: selectedSkill,
-         resourcePriority: selectedResource,
+         attributePoints,
+         skillPoints,
+         startingNuyen,
          age: characterAge,
          height: characterHeight,
          weight: characterWeight,
@@ -146,9 +155,9 @@
          metaOpts[Math.floor(Math.random() * metaOpts.length)].foundryitemid;
       selectedMagic =
          magicOpts[Math.floor(Math.random() * magicOpts.length)].foundryitemid;
-      selectedAttribute = combo.attribute;
-      selectedSkill = combo.skills;
-      selectedResource = combo.resources;
+      attributeChoice = { ...attributeChoice, priority: combo.attribute };
+      skillChoice = { ...skillChoice, priority: combo.skills };
+      resourceChoice = { ...resourceChoice, priority: combo.resources };
 
       const item = game.items?.get(selectedMetatype);
       if (item) {
@@ -174,9 +183,9 @@
       customImage = "";
       selectedMetatype = "";
       selectedMagic = "";
-      selectedAttribute = "";
-      selectedSkill = "";
-      selectedResource = "";
+      attributeChoice = emptyPointChoice();
+      skillChoice = emptyPointChoice();
+      resourceChoice = emptyPointChoice();
       characterAge = 25;
       characterHeight = 175;
       characterWeight = 75;
@@ -192,6 +201,25 @@
       knowledgeSkillSelections = [];
       languageSkillSelections = [];
       skillsResetKey++;
+   }
+
+   function handleFreePrioritiesChange(enabled: boolean) {
+      freePriorities = enabled;
+      if (!enabled) restoreStandardPriorities();
+   }
+
+   function restoreStandardPriorities() {
+      const [, magic, attribute, skill, resource] = withoutRepeats([
+         metatypePriority,
+         magicPriority,
+         attributeChoice.priority,
+         skillChoice.priority,
+         resourceChoice.priority,
+      ]);
+      if (!magic) selectedMagic = "";
+      attributeChoice = { priority: attribute ?? "", override: null };
+      skillChoice = { priority: skill ?? "", override: null };
+      resourceChoice = { priority: resource ?? "", override: null };
    }
 
    function handleExtendedRandomizationChange(enabled: boolean) {
@@ -286,6 +314,13 @@
             <h4 class="no-margin uppercase">Priority</h4>
          </div>
          <div class="stat-grid single-column">
+            <LabeledBoolean
+               key="freePriorities"
+               label="Free Priorities"
+               value={freePriorities}
+               onUpdate={handleFreePrioritiesChange}
+            />
+
             <LabeledDropdown
                key="metatype"
                label="Metatype"
@@ -319,71 +354,28 @@
                </div>
             </div>
 
-            <div class="stat-card stat-field-card labeled-field-card">
-               <div class="stat-card-background"></div>
-               <div class="title-container">
-                  <h4 class="no-margin uppercase">Attribute Points</h4>
-               </div>
-               <div class="select-wrapper">
-                  <div class="select-background"></div>
-                  <select bind:value={selectedAttribute}>
-                     <option value="" disabled selected hidden>Choose an option</option>
-                     {#each PRIORITY_TABLES.attributes as attr}
-                        <option
-                           value={attr.priority}
-                           disabled={usedPriorities.includes(attr.priority) &&
-                              attr.priority !== selectedAttribute}
-                        >
-                           {attr.priority}: {attr.points}
-                        </option>
-                     {/each}
-                  </select>
-               </div>
-            </div>
-
-            <div class="stat-card stat-field-card labeled-field-card">
-               <div class="stat-card-background"></div>
-               <div class="title-container">
-                  <h4 class="no-margin uppercase">Skill Points</h4>
-               </div>
-               <div class="select-wrapper">
-                  <div class="select-background"></div>
-                  <select bind:value={selectedSkill}>
-                     <option value="" disabled selected hidden>Choose an option</option>
-                     {#each PRIORITY_TABLES.skills as skill}
-                        <option
-                           value={skill.priority}
-                           disabled={usedPriorities.includes(skill.priority) &&
-                              skill.priority !== selectedSkill}
-                        >
-                           {skill.priority}: {skill.points}
-                        </option>
-                     {/each}
-                  </select>
-               </div>
-            </div>
-
-            <div class="stat-card stat-field-card labeled-field-card">
-               <div class="stat-card-background"></div>
-               <div class="title-container">
-                  <h4 class="no-margin uppercase">Resources</h4>
-               </div>
-               <div class="select-wrapper">
-                  <div class="select-background"></div>
-                  <select bind:value={selectedResource}>
-                     <option value="" disabled selected hidden>Choose an option</option>
-                     {#each PRIORITY_TABLES.resources as resource}
-                        <option
-                           value={resource.priority}
-                           disabled={usedPriorities.includes(resource.priority) &&
-                              resource.priority !== selectedResource}
-                        >
-                           {resource.priority}: {resource.points}
-                        </option>
-                     {/each}
-                  </select>
-               </div>
-            </div>
+            <PriorityPointsField
+               label="Attribute Points"
+               category="attributes"
+               bind:choice={attributeChoice}
+               {usedPriorities}
+               allowOverride={freePriorities}
+               minOverride={minimumAttributePoints}
+            />
+            <PriorityPointsField
+               label="Skill Points"
+               category="skills"
+               bind:choice={skillChoice}
+               {usedPriorities}
+               allowOverride={freePriorities}
+            />
+            <PriorityPointsField
+               label="Resources"
+               category="resources"
+               bind:choice={resourceChoice}
+               {usedPriorities}
+               allowOverride={freePriorities}
+            />
 
             <LabeledBoolean
                key="extendedRandomization"
@@ -422,7 +414,7 @@
             </div>
             <AttributeRandomizerComponent
                metatypeId={selectedMetatype}
-               attributePriority={selectedAttribute}
+               {attributePoints}
                bind:generatedAttributes
                onRandomize={clearSkillSelections}
                onClear={clearSkillSelections}
@@ -435,7 +427,7 @@
                      category="active"
                      label="Active"
                      magicId={selectedMagic}
-                     skillPriority={selectedSkill}
+                     skillPoints={skillPoints ?? 0}
                      generatedAttributes={naturalAttributes}
                      bind:skillSelections={activeSkillSelections}
                   />
@@ -447,7 +439,7 @@
                      category="knowledge"
                      label="Knowledge"
                      magicId={selectedMagic}
-                     skillPriority={selectedSkill}
+                     skillPoints={skillPoints ?? 0}
                      generatedAttributes={naturalAttributes}
                      bind:skillSelections={knowledgeSkillSelections}
                   />
@@ -459,7 +451,7 @@
                      category="language"
                      label="Language"
                      magicId={selectedMagic}
-                     skillPriority={selectedSkill}
+                     skillPoints={skillPoints ?? 0}
                      generatedAttributes={naturalAttributes}
                      bind:skillSelections={languageSkillSelections}
                   />
