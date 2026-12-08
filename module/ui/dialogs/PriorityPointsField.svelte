@@ -52,9 +52,6 @@
 {#if allowOverride}
    <div class="stat-card stat-field-card labeled-field-card">
       <div class="stat-card-background"></div>
-      <div class="title-container">
-         <h4 class="no-margin uppercase">Custom {label}</h4>
-      </div>
       <div class="select-wrapper">
          <div class="select-background"></div>
          <input

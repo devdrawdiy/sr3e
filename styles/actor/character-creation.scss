@@ -27,6 +27,16 @@ form.application.sheet.sr3e.charactercreation {
   display: flex;
   flex-direction: column;
 
+  // Untitled field: keep the input in line with the titled fields above it
+  .stat-card-background + .select-wrapper {
+    margin-left: auto;
+  }
+
+  // Same size as the dropdowns (skinning/fonts.scss) instead of the larger stat-field-card number
+  .select-wrapper input[type="number"] {
+    font-size: 0.9rem;
+  }
+
   // Age / height / weight sliders, styled as stat-field-card variants
   .stat-field-card.labeled-slider {
     flex-direction: column;
