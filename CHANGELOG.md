@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.0.3-beta.6](https://github.com/devdrawdiy/sr3e/compare/v0.0.3-beta.5...v0.0.3-beta.6) (2026-12-08)
+
+
+### Features
+
+* **character-creation:** add free priorities with custom point amounts ([f5fe707](https://github.com/devdrawdiy/sr3e/commit/f5fe707b68af5f862c978db654dc4defabfab2c4))
+* **character-creation:** apply racial modifiers when attributes are locked ([dd5dbb5](https://github.com/devdrawdiy/sr3e/commit/dd5dbb5f8c48be10367fa1840423a764bda9f247))
+* **character-creation:** derive racial modifiers from metatype attribute limits ([54ab8a2](https://github.com/devdrawdiy/sr3e/commit/54ab8a27d346efda66cc9e0b59ee23c7c2950d1b))
+* **character-creation:** keep skill choices across rerolls and characters ([4cf742d](https://github.com/devdrawdiy/sr3e/commit/4cf742d263da08fad259184da3f115bca698f133))
+* **character-sheet:** offer quick edit as a GM-only alternative sheet ([a9b2285](https://github.com/devdrawdiy/sr3e/commit/a9b2285038135f5c30799763489284d5a6fe08df))
+* **gm-screen:** add quick edit sheet for character base values ([277cbc1](https://github.com/devdrawdiy/sr3e/commit/277cbc1585b1dd9025d3ee7c62390abf65ada347))
+* **gm-screen:** make quick edit sheet scrollable and drop profile fields ([002a4d8](https://github.com/devdrawdiy/sr3e/commit/002a4d8912fcc72f1b41ac3bef14c1ba8475c9c3))
+* **gm-screen:** toggle quick edit access per player ([247caf5](https://github.com/devdrawdiy/sr3e/commit/247caf58cb57e3b06948a6cea7dba3d38f4c81e9))
+
+
+### Bug Fixes
+
+* **character-creation:** drop custom amount headings and match dropdown font size ([657b01f](https://github.com/devdrawdiy/sr3e/commit/657b01f06abd229cfecb74529662ba159a4bf6dc))
+* **guide:** describe how to open quick edit ([82f3134](https://github.com/devdrawdiy/sr3e/commit/82f313444c2453a6b56e798bed4ab5152c496576))
+* **karma:** stop karma awards from refunding spent good karma ([107aea1](https://github.com/devdrawdiy/sr3e/commit/107aea1f5f06ea500d8c51e82f0d2d73e569d5ac))
+* **sheets:** add opaque backdrop behind detached sheets ([b3fb83e](https://github.com/devdrawdiy/sr3e/commit/b3fb83e88087c60a180dc9c36615df409a801d95))
+
 ### [0.0.3-beta.5](https://github.com/devdrawdiy/sr3e/compare/v0.0.3-beta.4...v0.0.3-beta.5) (2026-07-24)
 
 

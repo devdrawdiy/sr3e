@@ -1,6 +1,6 @@
 {
    "name": "my-svelte-project",
-   "version": "0.0.3-beta.5",
+   "version": "0.0.3-beta.6",
    "type": "module",
    "engines": {
       "node": ">=22 <23"
