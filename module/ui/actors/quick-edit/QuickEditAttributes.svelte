@@ -28,7 +28,7 @@ function setBurnedOut(burnedOut: boolean): void {
 </script>
 
 <ItemSheetComponent title={localize(labels.attributes)}>
-   <div class="stat-grid two-column">
+   <div class="stat-grid single-column">
       {#each INTEGER_ATTRIBUTES as key (key)}
          <QuickEditNumber
             document={actor}

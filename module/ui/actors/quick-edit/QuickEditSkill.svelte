@@ -26,21 +26,23 @@ function setSpecialization(editedIndex: number, value: number): void {
 }
 </script>
 
-<QuickEditNumber document={skill} path={`${skillPath}.value`} label={skill.name ?? ""} />
-{#if category === "language"}
-   <div class="quick-edit-subskill">
-      <QuickEditNumber document={skill} path="languageSkill.readwrite.value" label={localize(CONFIG.SR3E.SKILL.readwrite)} />
-   </div>
-{/if}
-{#each $specializations as specialization, index (index)}
-   <div class="quick-edit-subskill">
-      <LabeledNumberInput
-         key={`specialization-${index}`}
-         label={specialization.name}
-         value={specialization.value}
-         min={0}
-         integer
-         onUpdate={(value) => setSpecialization(index, value)}
-      />
-   </div>
-{/each}
+<div class="quick-edit-skill">
+   <QuickEditNumber document={skill} path={`${skillPath}.value`} label={skill.name ?? ""} />
+   {#if category === "language"}
+      <div class="quick-edit-subskill">
+         <QuickEditNumber document={skill} path="languageSkill.readwrite.value" label={localize(CONFIG.SR3E.SKILL.readwrite)} />
+      </div>
+   {/if}
+   {#each $specializations as specialization, index (index)}
+      <div class="quick-edit-subskill">
+         <LabeledNumberInput
+            key={`specialization-${index}`}
+            label={specialization.name}
+            value={specialization.value}
+            min={0}
+            integer
+            onUpdate={(value) => setSpecialization(index, value)}
+         />
+      </div>
+   {/each}
+</div>

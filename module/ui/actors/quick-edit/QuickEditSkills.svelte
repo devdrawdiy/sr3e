@@ -20,8 +20,8 @@ onDestroy(() => hooks.forEach(({ event, id }) => Hooks.off(event as never, id)))
 
 {#each SKILL_CATEGORIES as category (category)}
    {#if skills[category].length > 0}
-      <ItemSheetComponent title={localize(CONFIG.SR3E.SKILL[category])}>
-         <div class="stat-grid single-column quick-edit-skills">
+      <ItemSheetComponent title={localize(CONFIG.SR3E.SKILL[category])} spanAll>
+         <div class="stat-grid three-column">
             {#each skills[category] as skill (skill.id)}
                <QuickEditSkill {skill} {category} />
             {/each}

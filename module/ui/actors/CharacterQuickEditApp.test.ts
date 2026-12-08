@@ -59,7 +59,6 @@ function character() {
 			dicePools: stats(["combat", "astral", "hacking", "control", "spell"], 0),
 			health: stats(["stun", "physical", "overflow", "penalty"], 0),
 			karma: { goodKarma: 0, lifetimeKarma: 0, karmaPool: { value: 1, mod: 0 }, karmaPoolCeiling: 1 },
-			profile: { age: 30, height: 180, weight: 80 },
 			creation: {},
 		},
 	});

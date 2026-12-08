@@ -1,8 +1,17 @@
+// Static-layout windows grow with their content, but skill lists are unbounded.
+// Matches item-core.scss's static-layout selector to outrank its overflow: visible.
+form.application.sheet.staticlayout.quick-edit section.window-content .sr3e-waterfall-wrapper {
+	max-height: 80vh;
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
 .quick-edit {
-	// Skill lists are unbounded, and static-layout windows cannot scroll as a whole.
-	.quick-edit-skills {
-		max-height: 40vh;
-		overflow-y: auto;
+	.quick-edit-skill {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
 	}
 
 	.quick-edit-subskill {

@@ -18,7 +18,7 @@ storeManager.Subscribe(actor);
 onDestroy(() => storeManager.Unsubscribe(actor));
 
 const isCharacterCreation = storeManager.GetFlagStore<boolean>(actor, FLAGS.ACTOR.IS_CHARACTER_CREATION, false);
-const { DICE_POOLS, KARMA, PROFILE, CREATION, GMSCREEN } = CONFIG.SR3E;
+const { DICE_POOLS, KARMA, CREATION, GMSCREEN } = CONFIG.SR3E;
 
 const karma = [
    { path: "karma.goodKarma", label: localize(KARMA.goodKarma) },
@@ -30,21 +30,23 @@ const spentDice = (["combat", "astral", "hacking", "control", "spell"] as const)
    path: `dicePools.${key}.spent`,
    label: localize(DICE_POOLS[key]),
 }));
-const profile = (["age", "height", "weight"] as const).map((key) => ({ path: `profile.${key}`, label: localize(PROFILE[key]) }));
 const creationPoints = (["attributePoints", "activePoints", "knowledgePoints", "languagePoints"] as const).map((key) => ({
    path: `creation.${key}`,
    label: localize(CREATION[key]),
 }));
 </script>
 
-<ItemSheetWrapper csslayout="triple-flow">
+<ItemSheetWrapper csslayout="triple">
    <QuickEditAttributes {actor} />
-   <QuickEditHealth {actor} />
-   <QuickEditFields {actor} title={localize(KARMA.karma)} fields={karma} />
-   <QuickEditFields {actor} title={localize(GMSCREEN.spentpooldice)} fields={spentDice} />
-   <QuickEditFields {actor} title={localize(GMSCREEN.profile)} fields={profile} />
-   {#if $isCharacterCreation}
-      <QuickEditFields {actor} title={localize(GMSCREEN.creationpoints)} fields={creationPoints} />
-   {/if}
+   <div>
+      <QuickEditHealth {actor} />
+      <QuickEditFields {actor} title={localize(KARMA.karma)} fields={karma} />
+   </div>
+   <div>
+      <QuickEditFields {actor} title={localize(GMSCREEN.spentpooldice)} fields={spentDice} />
+      {#if $isCharacterCreation}
+         <QuickEditFields {actor} title={localize(GMSCREEN.creationpoints)} fields={creationPoints} />
+      {/if}
+   </div>
    <QuickEditSkills {actor} />
 </ItemSheetWrapper>
