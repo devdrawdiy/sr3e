@@ -2,7 +2,7 @@ import { FLAGS } from "../../constants/flags";
 import { attributePools, movementRates, reactionRating } from "../attributes/derivedStats";
 import { augmentedRating } from "../attributes/augmentedRating";
 import { findMetatype } from "../character-creation/actorAttributes";
-import { racialModifiers } from "../character-creation/attributeRules";
+import { metatypeModifiers } from "../character-creation/attributeRules";
 
 export type ActorUpdates = Record<string, number>;
 
@@ -35,8 +35,8 @@ function totalsAfterEdit(actor: Actor, editedKey: string, value: number): (key: 
 	const attributes = (actor.system as unknown as { attributes: Record<string, { value: number }> }).attributes;
 	const change = value - Number(attributes[editedKey]?.value ?? 0);
 	const hasFlag = (flag: string) => Boolean((actor as any).getFlag("sr3e", flag));
-	const isPending = hasFlag(FLAGS.ACTOR.IS_CHARACTER_CREATION) && !hasFlag(FLAGS.ACTOR.RACIAL_MODIFIERS_APPLIED);
-	const pendingModifiers: Record<string, number> = isPending ? racialModifiers(findMetatype(actor)) : {};
+	const isPending = hasFlag(FLAGS.ACTOR.IS_CHARACTER_CREATION) && !hasFlag(FLAGS.ACTOR.METATYPE_MODIFIERS_APPLIED);
+	const pendingModifiers: Record<string, number> = isPending ? metatypeModifiers(findMetatype(actor)) : {};
 
 	return (key) => augmentedRating(actor, key) + (pendingModifiers[key] ?? 0) + (key === editedKey ? change : 0);
 }

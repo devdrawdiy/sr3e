@@ -60,13 +60,13 @@ describe("AttributeCard", () => {
     });
 
     it.each([
-        { body: 3, racialModifier: -1, text: "3(-1)", deficient: false },
-        { body: 0, racialModifier: 5, text: "0(5)", deficient: true },
-        { body: 1, racialModifier: 5, text: "1(5)", deficient: false },
-        { body: 1, racialModifier: -1, text: "1(-1)", deficient: true },
-    ])("shows $text during creation", ({ body, racialModifier, text, deficient }) => {
+        { body: 3, metatypeModifier: -1, text: "3(-1)", deficient: false },
+        { body: 0, metatypeModifier: 5, text: "0(5)", deficient: true },
+        { body: 1, metatypeModifier: 5, text: "1(5)", deficient: false },
+        { body: 1, metatypeModifier: -1, text: "1(-1)", deficient: true },
+    ])("shows $text during creation", ({ body, metatypeModifier, text, deficient }) => {
         render(AttributeCard, {
-            props: { actor: actor({ isCharacterCreation: true }, body) as never, attributeKey: "body", label: "Body", racialModifier },
+            props: { actor: actor({ isCharacterCreation: true }, body) as never, attributeKey: "body", label: "Body", metatypeModifier },
         });
 
         expect(screen.getByText(text).classList.contains("attribute-value--deficient")).toBe(deficient);
@@ -74,10 +74,10 @@ describe("AttributeCard", () => {
 
     it.each([
         { stage: "after creation", flags: { isCharacterCreation: false } },
-        { stage: "once attributes are locked", flags: { isCharacterCreation: true, racialModifiersApplied: true } },
+        { stage: "once attributes are locked", flags: { isCharacterCreation: true, metatypeModifiersApplied: true } },
     ])("shows the augmented value in the parenthesis $stage", ({ flags }) => {
         render(AttributeCard, {
-            props: { actor: actor(flags) as never, attributeKey: "body", label: "Body", racialModifier: 5 },
+            props: { actor: actor(flags) as never, attributeKey: "body", label: "Body", metatypeModifier: 5 },
         });
 
         expect(screen.getByText("3(5)")).toBeTruthy();

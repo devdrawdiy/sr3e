@@ -3,7 +3,7 @@ import { randomizeAttributes } from "../../services/character-creation/Attribute
 import {
    BUYABLE_ATTRIBUTES,
    isBelowMinimum,
-   racialModifiers,
+   metatypeModifiers,
    type AttributeValues,
 } from "../../services/character-creation/attributeRules";
 import { localize } from "../../services/utilities";
@@ -32,7 +32,7 @@ const metatypeItem = $derived(
    metatypeId ? (game.items?.get(metatypeId) as Item | undefined) : undefined,
 );
 
-const modifiers = $derived(racialModifiers(metatypeItem));
+const modifiers = $derived(metatypeModifiers(metatypeItem));
 
 const canRandomize = $derived(!!metatypeItem && attributePoints !== undefined);
 

@@ -12,7 +12,7 @@ import {
 	applyModifiers,
 	attributesBelowMinimum,
 	mapAttributes,
-	racialModifiers,
+	metatypeModifiers,
 	type AttributeValues,
 	type BuyableAttributeKey,
 } from "./attributeRules";
@@ -61,7 +61,7 @@ export class CharacterInitializer {
 		// Step 2: Prepare actor update data
 		const metatypeItem = game.items?.get(selections.metatypeId)!;
 		const purchased = selections.generatedAttributes ?? mapAttributes(() => 0);
-		const modifiers = racialModifiers(metatypeItem);
+		const modifiers = metatypeModifiers(metatypeItem);
 		const natural = applyModifiers(purchased, modifiers);
 		const isPlayable = attributesBelowMinimum(purchased, modifiers).length === 0;
 		// Locked attributes can never be corrected, so an unplayable roll is not locked:
@@ -97,8 +97,8 @@ export class CharacterInitializer {
 			...(finalKnowledgePoints !== undefined ? { "system.creation.knowledgePoints": finalKnowledgePoints } : {}),
 			...(finalLanguagePoints !== undefined ? { "system.creation.languagePoints": finalLanguagePoints } : {}),
 
-			// Purchased points only until attributes are locked, which adds the racial modifiers.
-			// Essence always starts at the racial maximum of 6, independent of attribute-point spending.
+			// Purchased points only until attributes are locked, which adds the metatype modifiers.
+			// Essence always starts at the maximum of 6, independent of attribute-point spending.
 			...attributeValueUpdates(startsLocked ? natural : purchased),
 			"system.attributes.essence.value": 6,
 
@@ -139,7 +139,7 @@ export class CharacterInitializer {
 
 		// Step 7: Set character creation mode flags. Starting locked skips the "spend your attribute
 		// points" phase (and its lock-confirmation modal) and goes straight to skill assignment.
-		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.RACIAL_MODIFIERS_APPLIED, startsLocked);
+		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.METATYPE_MODIFIERS_APPLIED, startsLocked);
 		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.IS_CHARACTER_CREATION, true);
 		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.ATTRIBUTE_ASSIGNMENT_LOCKED, startsLocked);
 

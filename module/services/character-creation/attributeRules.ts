@@ -1,6 +1,6 @@
 /**
- * Pure racial-attribute rules. A metatype stores only its attribute limits;
- * the racial modifier is always derived as the distance from the human limit.
+ * Pure metatype attribute rules. A metatype stores only its attribute limits;
+ * the metatype modifier is always derived as the distance from the human limit.
  */
 
 export const BUYABLE_ATTRIBUTES = ["strength", "quickness", "body", "charisma", "intelligence", "willpower"] as const;
@@ -19,17 +19,17 @@ export function mapAttributes(valueFor: (key: BuyableAttributeKey) => number): A
 	return Object.fromEntries(BUYABLE_ATTRIBUTES.map((key) => [key, valueFor(key)])) as AttributeValues;
 }
 
-export function racialLimit(metatype: MetatypeLike, attributeKey: string): number {
+export function metatypeLimit(metatype: MetatypeLike, attributeKey: string): number {
 	const system = metatype?.system as { attributeLimits?: Record<string, number> } | undefined;
 	return system?.attributeLimits?.[attributeKey] ?? HUMAN_ATTRIBUTE_LIMIT;
 }
 
-export function racialModifier(metatype: MetatypeLike, attributeKey: string): number {
-	return racialLimit(metatype, attributeKey) - HUMAN_ATTRIBUTE_LIMIT;
+export function metatypeModifier(metatype: MetatypeLike, attributeKey: string): number {
+	return metatypeLimit(metatype, attributeKey) - HUMAN_ATTRIBUTE_LIMIT;
 }
 
-export function racialModifiers(metatype: MetatypeLike): AttributeValues {
-	return mapAttributes((key) => racialModifier(metatype, key));
+export function metatypeModifiers(metatype: MetatypeLike): AttributeValues {
+	return mapAttributes((key) => metatypeModifier(metatype, key));
 }
 
 export function applyModifiers(purchased: AttributeValues, modifiers: AttributeValues): AttributeValues {

@@ -4,7 +4,7 @@ import { StoreManager } from "../../../utilities/StoreManager.svelte";
 import { FLAGS } from "../../../constants/flags";
 import { AttributeSpendingService } from "../../../services/character-creation/AttributeSpendingService";
 import { isBelowMinimum } from "../../../services/character-creation/attributeRules";
-import { pendingRacialModifiersStore } from "../../../services/character-creation/attributeStores";
+import { pendingMetatypeModifiersStore } from "../../../services/character-creation/attributeStores";
 import { KarmaSpendingService } from "../../../services/karma/KarmaSpendingService";
 import type SR3EActor from "../../../documents/SR3EActor";
 import { buildAttributeSetup } from "../../../services/combat/procedures/simpleSetups";
@@ -21,11 +21,11 @@ interface Props {
    actor: SR3EActor;
    attributeKey: string;
    label: string;
-   racialModifier?: number;
+   metatypeModifier?: number;
 }
 
 import { untrack } from "svelte";
-let { actor: _actor, attributeKey: _attributeKey, label, racialModifier }: Props = $props();
+let { actor: _actor, attributeKey: _attributeKey, label, metatypeModifier }: Props = $props();
 const actor = untrack(() => _actor);
 const attributeKey = untrack(() => _attributeKey);
 const storeManager: IStoreManager = StoreManager.Instance as IStoreManager;
@@ -33,7 +33,7 @@ const attributeValueStore = storeManager.GetRWStore<number>(actor, `attributes.$
 const attributeModStore = storeManager.GetRWStore<number>(actor, `attributes.${attributeKey}.mod`);
 const attributeTotalStore = storeManager.GetSimpleStatROStore(actor, `attributes.${attributeKey}`);
 const isCharacterCreation = storeManager.GetFlagStore(actor, FLAGS.ACTOR.IS_CHARACTER_CREATION, false);
-const hasPendingModifiers = pendingRacialModifiersStore(actor as never);
+const hasPendingModifiers = pendingMetatypeModifiersStore(actor as never);
 const attributeLocked = storeManager.GetFlagStore(actor, FLAGS.ACTOR.ATTRIBUTE_ASSIGNMENT_LOCKED, false);
 const isShoppingState = storeManager.GetFlagStore<boolean>(actor, FLAGS.ACTOR.IS_SHOPPING_STATE, false);
 const creationPointsStore = storeManager.GetRWStore<number>(actor, "creation.attributePoints");
@@ -52,17 +52,17 @@ const isKarmaMode = $derived($isShoppingState && !$isCharacterCreation);
 const showsAugmentedRating = $derived(
    !$hasPendingModifiers && attributeKey !== "essence" && attributeKey !== "magic"
 );
-const showsRacialModifier = $derived($hasPendingModifiers && racialModifier !== undefined);
+const showsMetatypeModifier = $derived($hasPendingModifiers && metatypeModifier !== undefined);
 const isDeficient = $derived(
-   showsRacialModifier && isBelowMinimum($attributeValueStore, racialModifier ?? 0)
+   showsMetatypeModifier && isBelowMinimum($attributeValueStore, metatypeModifier ?? 0)
 );
 const rawDisplayValue = $derived(
     isKarmaMode && $attrKarmaSession?.active
         ? ($attrKarmaSession.attrSnapshot[attributeKey] ?? $attributeValueStore) + ($attrKarmaSession.stagedDeltas?.[attributeKey] ?? 0)
-        : showsAugmentedRating || showsRacialModifier ? $attributeValueStore : $attributeTotalStore
+        : showsAugmentedRating || showsMetatypeModifier ? $attributeValueStore : $attributeTotalStore
 );
 const parenthetical = $derived(
-   showsAugmentedRating ? rawDisplayValue + ($attributeModStore ?? 0) : showsRacialModifier ? racialModifier : undefined
+   showsAugmentedRating ? rawDisplayValue + ($attributeModStore ?? 0) : showsMetatypeModifier ? metatypeModifier : undefined
 );
 // Essence is the one attribute expressed to a decimal place (see EssenceStat)
 // — summing its .value and .mod as floats can land on e.g. 5.699999999999999.

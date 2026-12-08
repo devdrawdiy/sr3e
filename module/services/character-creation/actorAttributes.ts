@@ -2,7 +2,7 @@ import { get } from "svelte/store";
 import { FLAGS } from "../../constants/flags";
 import { StoreManager } from "../../utilities/StoreManager.svelte";
 import type { IStoreManager } from "../../utilities/IStoreManager";
-import { mapAttributes, racialModifier, type AttributeValues } from "./attributeRules";
+import { mapAttributes, metatypeModifier, type AttributeValues } from "./attributeRules";
 
 const stores = (): IStoreManager => StoreManager.Instance as IStoreManager;
 
@@ -15,11 +15,11 @@ export function isInCreation(actor: Actor): boolean {
 }
 
 /**
- * Whether the stored attribute values still lack the racial modifiers. Tracked separately from
+ * Whether the stored attribute values still lack the metatype modifiers. Tracked separately from
  * the attribute lock, since characters locked by older versions received them only on completion.
  */
-export function hasPendingRacialModifiers(actor: Actor): boolean {
-	return isInCreation(actor) && !get(stores().GetFlagStore<boolean>(actor, FLAGS.ACTOR.RACIAL_MODIFIERS_APPLIED, false));
+export function hasPendingMetatypeModifiers(actor: Actor): boolean {
+	return isInCreation(actor) && !get(stores().GetFlagStore<boolean>(actor, FLAGS.ACTOR.METATYPE_MODIFIERS_APPLIED, false));
 }
 
 export function purchasedRating(actor: Actor, attributeKey: string): number {
@@ -27,11 +27,11 @@ export function purchasedRating(actor: Actor, attributeKey: string): number {
 }
 
 /**
- * Rating including the racial modifier. Until attributes are locked the stored value holds
+ * Rating including the metatype modifier. Until attributes are locked the stored value holds
  * only purchased points; locking them bakes the modifier into it.
  */
 export function naturalRating(actor: Actor, attributeKey: string): number {
-	const pendingModifier = hasPendingRacialModifiers(actor) ? racialModifier(findMetatype(actor), attributeKey) : 0;
+	const pendingModifier = hasPendingMetatypeModifiers(actor) ? metatypeModifier(findMetatype(actor), attributeKey) : 0;
 	return purchasedRating(actor, attributeKey) + pendingModifier;
 }
 

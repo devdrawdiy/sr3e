@@ -259,7 +259,7 @@
       "itemmagic": "<strong>Magic</strong> — a character's awakened tradition (Adept, Magician, etc.).",
       "itemmatrixprogram": "<strong>Matrix Program</strong> — software loaded onto a cyberdeck.",
       "itemmedical": "<strong>Medical</strong> — first aid kits, med-patches, and similar consumables.",
-      "itemmetatype": "<strong>Metatype</strong> — the character's race (Human, Elf, Dwarf, Ork, Troll); sets attribute limits.",
+      "itemmetatype": "<strong>Metatype</strong> — the character's branch of metahumanity (Human, Elf, Dwarf, Ork, Troll); sets attribute limits.",
       "itemskill": "<strong>Skill</strong> — the underlying definition backing a rollable skill entry.",
       "itemspell": "<strong>Spell</strong> — a spell in a magician's Grimoire.",
       "itemstitle": "Items",
@@ -516,7 +516,7 @@
     },
     "modal": {
       "adeptscannotlearnspells": "Adepts cannot learn spells.",
-      "attributesbelowminimum": "Attribute value, and attribute value + racial modifier, must both be at least 1: {attributes}.",
+      "attributesbelowminimum": "Attribute value, and attribute value + metatype modifier, must both be at least 1: {attributes}.",
       "awakencharacter": "Do you want {name} to awaken with {magic}?",
       "awakencharactertitle": "Awaken Character?",
       "cancel": "Cancel",

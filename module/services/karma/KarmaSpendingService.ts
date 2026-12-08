@@ -9,7 +9,7 @@
  * - Closing without commit reverts all staged changes.
  *
  * SR3e cost rules:
- * - Attribute: newRating * 2 (≤ racial limit) or newRating * 3 (> racial limit)
+ * - Attribute: newRating * 2 (≤ metatype limit) or newRating * 3 (> metatype limit)
  * - Active skill: 1 GK (new), ceil(rating * 1.5) / rating * 2 / ceil(rating * 2.5) vs linkedAttr thresholds
  * - Knowledge/language: 1 GK (new), rating / ceil(rating * 1.5) / rating * 2 vs Int thresholds
  * - Spec (active): ceil(specRating * 0.5) / specRating / ceil(specRating * 1.5)
@@ -18,7 +18,7 @@
 
 import { get } from "svelte/store";
 import { findMetatype } from "../character-creation/actorAttributes";
-import { racialLimit } from "../character-creation/attributeRules";
+import { metatypeLimit } from "../character-creation/attributeRules";
 import type { Writable } from "svelte/store";
 import { StoreManager } from "../../utilities/StoreManager.svelte";
 
@@ -102,16 +102,16 @@ export class KarmaSpendingService {
 
     // ─── Private cost helpers ─────────────────────────────────────────────────
 
-    #getRacialLimit(actor: Actor, attrKey: string): number {
-        return racialLimit(findMetatype(actor), attrKey);
+    #getMetatypeLimit(actor: Actor, attrKey: string): number {
+        return metatypeLimit(findMetatype(actor), attrKey);
     }
 
     #getAttrMax(actor: Actor, attrKey: string): number {
-        return Math.floor(this.#getRacialLimit(actor, attrKey) * 1.5);
+        return Math.floor(this.#getMetatypeLimit(actor, attrKey) * 1.5);
     }
 
-    #attrBuyCost(newRating: number, racialLimit: number): number {
-        return newRating <= racialLimit ? newRating * 2 : newRating * 3;
+    #attrBuyCost(newRating: number, metatypeLimit: number): number {
+        return newRating <= metatypeLimit ? newRating * 2 : newRating * 3;
     }
 
     // ─── Public cost helpers (called by skill editors) ────────────────────────
@@ -154,13 +154,13 @@ export class KarmaSpendingService {
         if ((KARMA_BLOCKED_ATTRS as readonly string[]).includes(attrKey)) return false;
         const currentStaged = this.#getStagedAttrValue(actor, attrKey);
         if (currentStaged + 1 > this.#getAttrMax(actor, attrKey)) return false;
-        const cost = this.#attrBuyCost(currentStaged + 1, this.#getRacialLimit(actor, attrKey));
+        const cost = this.#attrBuyCost(currentStaged + 1, this.#getMetatypeLimit(actor, attrKey));
         return this.#remainingKarma(actor) >= cost;
     }
 
     stageAttrIncrement(actor: Actor, attrKey: string): void {
         const currentStaged = this.#getStagedAttrValue(actor, attrKey);
-        const cost = this.#attrBuyCost(currentStaged + 1, this.#getRacialLimit(actor, attrKey));
+        const cost = this.#attrBuyCost(currentStaged + 1, this.#getMetatypeLimit(actor, attrKey));
         this.#getSessionStore(actor).update(s => ({
             ...s,
             stagedSpent: s.stagedSpent + cost,
@@ -178,7 +178,7 @@ export class KarmaSpendingService {
 
     stageAttrDecrement(actor: Actor, attrKey: string): void {
         const currentStaged = this.#getStagedAttrValue(actor, attrKey);
-        const refund = this.#attrBuyCost(currentStaged, this.#getRacialLimit(actor, attrKey));
+        const refund = this.#attrBuyCost(currentStaged, this.#getMetatypeLimit(actor, attrKey));
         this.#getSessionStore(actor).update(s => ({
             ...s,
             stagedSpent: s.stagedSpent - refund,

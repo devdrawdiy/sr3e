@@ -15,7 +15,7 @@ import {
 /**
  * Randomly distributes totalPoints across the six buyable attributes, one point at a time.
  * Every attribute is brought up to its minimum purchase first, so the roll is always valid.
- * Returns purchased points, excluding the racial modifier.
+ * Returns purchased points, excluding the metatype modifier.
  *
  * Purchases cap at the human limit for every metatype, since purchase + (limit - 6) <= limit.
  *

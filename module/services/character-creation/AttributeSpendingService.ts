@@ -1,6 +1,6 @@
 /**
  * Service for handling attribute point spending during character creation.
- * Validates spending against racial limits and available points.
+ * Validates spending against metatype limits and available points.
  * Reads from stores (not actor.system): document.update() is async, so actor.system may be stale.
  */
 
@@ -8,7 +8,7 @@ import { get, type Writable } from "svelte/store";
 import type { IStoreManager } from "../../utilities/IStoreManager";
 import { StoreManager } from "../../utilities/StoreManager.svelte";
 import { findMetatype, purchasedRating } from "./actorAttributes";
-import { racialLimit, racialModifier } from "./attributeRules";
+import { metatypeLimit, metatypeModifier } from "./attributeRules";
 
 const DERIVED_ATTRIBUTES: readonly string[] = ["reaction", "essence"];
 
@@ -30,8 +30,8 @@ export class AttributeSpendingService {
 		if ((get(this.#pointsStore(actor)) ?? 0) <= 0) return false;
 
 		const metatype = findMetatype(actor);
-		const rating = purchasedRating(actor, attributeKey) + racialModifier(metatype, attributeKey);
-		return rating < racialLimit(metatype, attributeKey);
+		const rating = purchasedRating(actor, attributeKey) + metatypeModifier(metatype, attributeKey);
+		return rating < metatypeLimit(metatype, attributeKey);
 	}
 
 	canDecreaseAttribute(actor: Actor, attributeKey: string): boolean {

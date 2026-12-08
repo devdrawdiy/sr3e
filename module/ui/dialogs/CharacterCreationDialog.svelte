@@ -8,7 +8,7 @@
    import LabeledBoolean from "../items/LabeledBoolean.svelte";
    import { pickImagePath } from "../../services/utilities";
    import AttributeRandomizerComponent from "./AttributeRandomizerComponent.svelte";
-   import { applyModifiers, attributesBelowMinimum, mapAttributes, minimumPurchase, racialModifiers, type AttributeValues } from "../../services/character-creation/attributeRules";
+   import { applyModifiers, attributesBelowMinimum, mapAttributes, minimumPurchase, metatypeModifiers, type AttributeValues } from "../../services/character-creation/attributeRules";
    import { magicSkillsFor } from "../../services/character-creation/magicSkills";
    import { SkillTicks } from "../../services/character-creation/SkillTicks.svelte";
    import SkillCategoryChecklist from "./SkillCategoryChecklist.svelte";
@@ -64,7 +64,7 @@
    const metatypeItem = $derived(
       game.items?.get(selectedMetatype) as Item | undefined,
    );
-   const modifiers = $derived(racialModifiers(metatypeItem));
+   const modifiers = $derived(metatypeModifiers(metatypeItem));
    const minimumAttributePoints = $derived(
       Object.values(mapAttributes((key) => minimumPurchase(modifiers[key]))).reduce((total, points) => total + points, 0),
    );

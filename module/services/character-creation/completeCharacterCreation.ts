@@ -1,10 +1,10 @@
 import { FLAGS } from "../../constants/flags";
 import { localize } from "../utilities";
-import { findMetatype, hasPendingRacialModifiers, isInCreation, naturalRatings, purchasedRating } from "./actorAttributes";
+import { findMetatype, hasPendingMetatypeModifiers, isInCreation, naturalRatings, purchasedRating } from "./actorAttributes";
 import {
 	attributesBelowMinimum,
 	mapAttributes,
-	racialModifiers,
+	metatypeModifiers,
 	type AttributeValues,
 	type BuyableAttributeKey,
 } from "./attributeRules";
@@ -12,11 +12,11 @@ import {
 /** Creation gate: every attribute must meet its minimum purchase. Warns on failure. */
 export function requirePlayableAttributes(actor: Actor): boolean {
 	// Once the modifiers are applied the purchases have already passed this gate.
-	if (!hasPendingRacialModifiers(actor)) return true;
+	if (!hasPendingMetatypeModifiers(actor)) return true;
 
 	const deficient = attributesBelowMinimum(
 		mapAttributes((key) => purchasedRating(actor, key)),
-		racialModifiers(findMetatype(actor))
+		metatypeModifiers(findMetatype(actor))
 	);
 	if (deficient.length === 0) return true;
 
@@ -25,7 +25,7 @@ export function requirePlayableAttributes(actor: Actor): boolean {
 }
 
 /**
- * Ends attribute assignment: bakes racial modifiers into the attribute values and opens the
+ * Ends attribute assignment: bakes metatype modifiers into the attribute values and opens the
  * Intelligence-based skill pools, in one update so the modifier can never be applied twice.
  */
 export async function lockAttributes(actor: Actor): Promise<boolean> {
@@ -43,14 +43,14 @@ export async function lockAttributes(actor: Actor): Promise<boolean> {
 }
 
 /**
- * The only way out of character creation. Also bakes in the racial modifiers if creation is
+ * The only way out of character creation. Also bakes in the metatype modifiers if creation is
  * finished before attributes were locked.
  */
 export async function completeCharacterCreation(actor: Actor): Promise<boolean> {
 	if (!isInCreation(actor) || !requirePlayableAttributes(actor)) return false;
 
 	const completion = {
-		...(hasPendingRacialModifiers(actor) ? appliedModifierUpdates(naturalRatings(actor)) : {}),
+		...(hasPendingMetatypeModifiers(actor) ? appliedModifierUpdates(naturalRatings(actor)) : {}),
 		[`flags.sr3e.${FLAGS.ACTOR.IS_CHARACTER_CREATION}`]: false,
 	};
 	await actor.update(completion as never, { render: false });
@@ -60,7 +60,7 @@ export async function completeCharacterCreation(actor: Actor): Promise<boolean> 
 function appliedModifierUpdates(natural: AttributeValues): Record<string, unknown> {
 	return {
 		...attributeValueUpdates(natural),
-		[`flags.sr3e.${FLAGS.ACTOR.RACIAL_MODIFIERS_APPLIED}`]: true,
+		[`flags.sr3e.${FLAGS.ACTOR.METATYPE_MODIFIERS_APPLIED}`]: true,
 	};
 }
 
