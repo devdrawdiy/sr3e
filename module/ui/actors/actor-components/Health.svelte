@@ -5,6 +5,7 @@ import { localize } from "../../../services/utilities";
 import type { IStoreManager } from "../../../utilities/IStoreManager";
 import { StoreManager } from "../../../utilities/StoreManager.svelte";
 import { ElectroCardiogramService } from "../../../services/health/ElectroCardiogramService";
+import { isDead as exceedsDeathLimit } from "../../../services/health/death";
 import { calculateHealthPenalty } from "../../../services/health/healthPenalty";
 import { disableEcgStore } from "../../../services/settings/healthAnimationRuntime";
 import { KarmaPoolBurnService } from "../../../services/karma/KarmaPoolBurnService";
@@ -30,7 +31,7 @@ let ecgService = $state<ElectroCardiogramService | null>(null);
 
 const stunBoxes = $derived(Array.from({ length: 10 }, (_, i) => i < $stun));
 const physicalBoxes = $derived(Array.from({ length: 10 }, (_, i) => i < $physical));
-const isDead = $derived($overflow > $augmentedBody);
+const isDead = $derived(exceedsDeathLimit($overflow, $augmentedBody));
 
 const localization = $derived(CONFIG.SR3E.HEALTH);
 const severityLabels = ["light", "medium", "serious", "deadly"];

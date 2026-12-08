@@ -6,6 +6,7 @@ import { StoreManager } from "../../../utilities/StoreManager.svelte";
 import type SR3EActor from "../../../documents/SR3EActor";
 import type { AttributeValues } from "../../../services/character-creation/attributeRules";
 import { attributeTotalStore, racialModifiersStore } from "../../../services/character-creation/attributeStores";
+import { reactionRating } from "../../../services/attributes/derivedStats";
 import AttributeCard from "./AttributeCard.svelte";
 import Foldout from "./Foldout.svelte";
 
@@ -60,11 +61,8 @@ const updateHookId = Hooks.on("updateItem", onItemChange);
 const deleteHookId = Hooks.on("deleteItem", onItemChange);
 
 $effect(() => {
-   const intelSum = $intelligence;
-   const quickSum = $quickness;
-   const reactionVal = Math.floor((intelSum + quickSum) * 0.5);
    const reactionValueStore = storeManager.GetRWStore<number>(actor, "attributes.reaction.value");
-   reactionValueStore.set(reactionVal);
+   reactionValueStore.set(reactionRating($intelligence, $quickness));
 });
 
 </script>

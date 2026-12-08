@@ -12,6 +12,7 @@
    import type { IStoreManager } from "../../../utilities/IStoreManager";
    import { StoreManager } from "../../../utilities/StoreManager.svelte";
    import { KarmaDistributionService } from "../../../services/karma/KarmaDistributionService";
+   import CharacterNameButton from "./CharacterNameButton.svelte";
    import Switch from "../../common-components/Switch.svelte";
 
    let {
@@ -73,7 +74,7 @@
 
 <tr>
    <td><img class="portrait" src={actor.img} alt={actor.name} /></td>
-   <td>{actor.name}</td>
+   <td><CharacterNameButton {actor} /></td>
    <td><div class="karma-input-frame karma-manager__points"><input type="number" bind:value={$pendingKarmaReward} min="0" /></div></td>
    <td>{$goodKarma}</td>
    <td>{$karmaPoolValue} / {$karmaPoolCeiling}</td>

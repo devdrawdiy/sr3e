@@ -1,0 +1,28 @@
+.quick-edit {
+	// Skill lists are unbounded, and static-layout windows cannot scroll as a whole.
+	.quick-edit-skills {
+		max-height: 40vh;
+		overflow-y: auto;
+	}
+
+	.quick-edit-subskill {
+		margin-left: 1rem;
+	}
+}
+
+.game-master-screen .character-name-button {
+	width: auto;
+	height: auto;
+	padding: 0.15rem 0.25rem;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--highlight-color-primary);
+	text-align: left;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		text-decoration: underline;
+	}
+}

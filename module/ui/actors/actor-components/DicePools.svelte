@@ -1,5 +1,6 @@
 <script lang="ts">
 import { attributeTotalStore } from "../../../services/character-creation/attributeStores";
+import { attributePools } from "../../../services/attributes/derivedStats";
 import { onDestroy, untrack } from "svelte";
 import { localize } from "../../../services/utilities";
 import type { IStoreManager } from "../../../utilities/IStoreManager";
@@ -189,14 +190,18 @@ $effect(() => {
 
     const int = preview("intelligence", $intelligence);
     const qck = preview("quickness", $quickness);
-    const wil = preview("willpower", $willpower);
-    const cha = preview("charisma", $charisma);
-    const mag = preview("magic", $magic);
+    const pools = attributePools({
+        intelligence: int,
+        quickness: qck,
+        willpower: preview("willpower", $willpower),
+        charisma: preview("charisma", $charisma),
+        magic: preview("magic", $magic),
+    });
 
     controlValue.set(Math.floor((int + qck) * 0.5));
-    combatValue.set(Math.floor((int + qck + wil) * 0.5));
-    astralValue.set(Math.floor((int + cha + wil) * 0.5));
-    spellValue.set(Math.floor((int + mag + wil) / 3));
+    combatValue.set(pools.combat);
+    astralValue.set(pools.astral);
+    spellValue.set(pools.spell);
 });
 
 const garageStore = storeManager.GetROStore<GarageEntry[]>(actor, "garage");

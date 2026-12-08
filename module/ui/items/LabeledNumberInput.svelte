@@ -1,5 +1,6 @@
 <script lang="ts">
-import SR3EItem from "../../documents/SR3EItem";
+import type SR3EItem from "../../documents/SR3EItem";
+import { numberInputValue } from "./numberInputValue";
 import FieldLabel from "../common-components/FieldLabel.svelte";
 
 let {
@@ -11,6 +12,9 @@ let {
     onUpdate,
     disabled = false,
     step = "1",
+    min,
+    max,
+    integer = false,
 }: {
     item?: SR3EItem;
     key: string;
@@ -20,10 +24,16 @@ let {
     onUpdate?: (val: number) => void;
     disabled?: boolean;
     step?: string;
+    min?: number;
+    max?: number;
+    integer?: boolean;
 } = $props();
 
 function onChange(e: Event) {
-    const val = parseFloat((e.target as HTMLInputElement).value);
+    const input = e.target as HTMLInputElement;
+    const val = numberInputValue(input.value, { min, max, integer });
+    input.value = String(val ?? value ?? 0);
+    if (val === null) return;
     if (onUpdate) {
         onUpdate(val);
     } else if (item && path) {
@@ -39,6 +49,6 @@ function onChange(e: Event) {
     </div>
     <div class="select-wrapper narrow">
         <div class="select-background"></div>
-        <input type="number" {step} value={value ?? 0} onchange={onChange} {disabled} />
+        <input type="number" {step} {min} {max} value={value ?? 0} onchange={onChange} {disabled} />
     </div>
 </div>

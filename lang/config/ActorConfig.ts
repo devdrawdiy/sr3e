@@ -9,7 +9,11 @@ export const CHARACTER_KEYS = [
 ] as const;
 
 export const GMSCREEN_KEYS = [
+  "creationpoints",
   "gamemasterscreen",
+  "profile",
+  "quickedit",
+  "spentpooldice",
 ] as const;
 
 export const ACTOR_TYPE_KEYS = [
