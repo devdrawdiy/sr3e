@@ -148,6 +148,20 @@ form.application.sheet.sr3e.charactercreation {
     text-shadow: 0 0 6px rgba(0, 255, 200, 0.4);
   }
 
+  // Toggles that act on all skills at once, in the Health box's blue
+  .master-toggle {
+    --highlight-color-primary: var(--health-highlight-color-primary);
+
+    .title-container h4 {
+      text-shadow: 0 0 6px var(--health-highlight-color-primary);
+    }
+  }
+
+  // Set apart from the skills it switches
+  .skills-checklist-all {
+    margin-top: 0.5rem;
+  }
+
   // Button panel — relies on the global button skin (skinning/core.scss); only lays out the grid.
   .character-creation-buttonpanel {
     display: grid;

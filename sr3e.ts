@@ -5,6 +5,7 @@ import MechanicalModel from "./module/models/actors/MechanicalModel";
 import { sr3e } from "./lang/config";
 import { configkeys, hooks, typekeys } from "./types/configuration-keys";
 import CharacterActorSheet from "./module/sheets/actors/CharacterSheet";
+import { registerRememberedSkillTicksSetting } from "./module/services/character-creation/rememberedSkillTicks";
 import { registerQuickEditAccessSetting } from "./module/services/quick-edit/quickEditAccess";
 import { onQuickEditAccessChange, syncQuickEditRegistration } from "./module/services/quick-edit/quickEditSheetRegistration";
 import BroadcasterSheet from "./module/sheets/actors/BroadcasterSheet";
@@ -167,6 +168,7 @@ async function registerHooks(): Promise<void> {
       registerWindowFocusBlurSettings();
       registerHealthAnimationSettings();
       registerPerformanceSettingsMenu();
+      registerRememberedSkillTicksSetting();
       registerQuickEditAccessSetting(onQuickEditAccessChange);
       registerGuideKeybinding();
 

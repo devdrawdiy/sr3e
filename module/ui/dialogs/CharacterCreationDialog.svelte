@@ -9,6 +9,8 @@
    import { pickImagePath } from "../../services/utilities";
    import AttributeRandomizerComponent from "./AttributeRandomizerComponent.svelte";
    import { applyModifiers, attributesBelowMinimum, mapAttributes, minimumPurchase, racialModifiers, type AttributeValues } from "../../services/character-creation/attributeRules";
+   import { magicSkillsFor } from "../../services/character-creation/magicSkills";
+   import { SkillTicks } from "../../services/character-creation/SkillTicks.svelte";
    import SkillCategoryChecklist from "./SkillCategoryChecklist.svelte";
    import PriorityPointsField from "./PriorityPointsField.svelte";
    import { emptyPointChoice, pointsFor, withoutRepeats } from "../../services/character-creation/priorityPoints";
@@ -37,12 +39,13 @@
    const skillPoints = $derived(pointsFor("skills", skillChoice));
    const startingNuyen = $derived(pointsFor("resources", resourceChoice));
    let extendedRandomization = $state(false);
-   let burnUnusedPoints = $state(false);
    let generatedAttributes = $state<AttributeValues | null>(null);
    let activeSkillSelections = $state<SkillSelection[]>([]);
    let knowledgeSkillSelections = $state<SkillSelection[]>([]);
    let languageSkillSelections = $state<SkillSelection[]>([]);
    let skillsResetKey = $state(0);
+   const skillTicks = new SkillTicks();
+   const magicSkills = $derived(magicSkillsFor(selectedMagic));
    const skillSelections = $derived([
       ...activeSkillSelections,
       ...knowledgeSkillSelections,
@@ -112,10 +115,15 @@
       generatedAttributes = null;
    });
 
+   $effect(() => {
+      const access = magicSkills;
+      untrack(() => skillTicks.applyMagicAccess(access));
+   });
+
    // Rolled skills were paid for from the previous amount, so a new one invalidates them.
    $effect(() => {
       skillPoints;
-      untrack(clearSkillSelections);
+      untrack(resetSkillRatings);
    });
 
    function handleSubmit(event: Event) {
@@ -133,7 +141,6 @@
          weight: characterWeight,
          generatedAttributes: generatedAttributes ?? undefined,
          skillSelections: hasPlayableRoll && skillSelections.length > 0 ? skillSelections : undefined,
-         burnUnusedPoints: hasPlayableRoll && burnUnusedPoints ? true : undefined,
       });
    }
 
@@ -189,14 +196,13 @@
       characterAge = 25;
       characterHeight = 175;
       characterWeight = 75;
-      clearSkillSelections();
+      resetSkillRatings();
       generatedAttributes = null;
-      burnUnusedPoints = false;
    }
 
-   // Skills are randomized against final attribute values, so clearing attributes
-   // invalidates any skill roll — cascade the clear and hide the skill sections again.
-   function clearSkillSelections() {
+   // Skills are randomized against final attribute values, so new or cleared attributes
+   // invalidate any skill roll. Which skills are switched on lives in skillTicks and is kept.
+   function resetSkillRatings() {
       activeSkillSelections = [];
       knowledgeSkillSelections = [];
       languageSkillSelections = [];
@@ -225,9 +231,8 @@
    function handleExtendedRandomizationChange(enabled: boolean) {
       extendedRandomization = enabled;
       if (!enabled) {
-         clearSkillSelections();
+         resetSkillRatings();
          generatedAttributes = null;
-         burnUnusedPoints = false;
       }
    }
 </script>
@@ -385,13 +390,14 @@
             />
 
             {#if extendedRandomization}
-               <LabeledBoolean
-                  key="burnUnusedPoints"
-                  label="Burn Unused Points"
-                  value={burnUnusedPoints && hasPlayableRoll}
-                  disabled={!hasPlayableRoll}
-                  onUpdate={(val) => (burnUnusedPoints = val)}
-               />
+               <div class="master-toggle">
+                  <LabeledBoolean
+                     key="rememberSkillChoices"
+                     label="Remember Skill Choices"
+                     value={skillTicks.isRemembered}
+                     onUpdate={(val) => skillTicks.remember(val)}
+                  />
+               </div>
             {/if}
 
             <div class="character-creation-buttonpanel">
@@ -416,8 +422,8 @@
                metatypeId={selectedMetatype}
                {attributePoints}
                bind:generatedAttributes
-               onRandomize={clearSkillSelections}
-               onClear={clearSkillSelections}
+               onRandomize={resetSkillRatings}
+               onClear={resetSkillRatings}
             />
          </SheetCard>
          {#if hasPlayableRoll}
@@ -426,7 +432,8 @@
                   <SkillCategoryChecklist
                      category="active"
                      label="Active"
-                     magicId={selectedMagic}
+                     ticks={skillTicks}
+                     unavailableSkillIds={magicSkills.denied}
                      skillPoints={skillPoints ?? 0}
                      generatedAttributes={naturalAttributes}
                      bind:skillSelections={activeSkillSelections}
@@ -438,7 +445,7 @@
                   <SkillCategoryChecklist
                      category="knowledge"
                      label="Knowledge"
-                     magicId={selectedMagic}
+                     ticks={skillTicks}
                      skillPoints={skillPoints ?? 0}
                      generatedAttributes={naturalAttributes}
                      bind:skillSelections={knowledgeSkillSelections}
@@ -450,7 +457,7 @@
                   <SkillCategoryChecklist
                      category="language"
                      label="Language"
-                     magicId={selectedMagic}
+                     ticks={skillTicks}
                      skillPoints={skillPoints ?? 0}
                      generatedAttributes={naturalAttributes}
                      bind:skillSelections={languageSkillSelections}

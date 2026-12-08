@@ -160,45 +160,6 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		expect(skillEmbedCall).toBeUndefined();
 	});
 
-	it("ignores burnUnusedPoints while any attribute is below 1", async () => {
-		const testActor = actor();
-		const selections = { ...baseSelections(), burnUnusedPoints: true };
-
-		await CharacterInitializer.Instance().initializeCharacter(testActor as never, selections);
-
-		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
-		expect(updateData["system.creation.attributePoints"]).toBe(24);
-		expect(updateData["system.creation.activePoints"]).toBe(Math.floor(34 * 0.6));
-		expect(updateData["system.creation.knowledgePoints"]).toBeUndefined();
-		expect(updateData["system.creation.languagePoints"]).toBeUndefined();
-		expect(testActor.setFlag).toHaveBeenCalledWith("sr3e", "attributeAssignmentLocked", false);
-	});
-
-	it("burns leftover points even when attributes/skills were partially rolled", async () => {
-		const testActor = actor();
-		const selections = {
-			...baseSelections(),
-			generatedAttributes: {
-				strength: 3,
-				quickness: 5,
-				body: 2,
-				charisma: 3,
-				intelligence: 4,
-				willpower: 3,
-			},
-			skillSelections: [{ skillItemId: "skill-pistols", category: "active" as const, rating: 3 }],
-			burnUnusedPoints: true,
-		};
-
-		await CharacterInitializer.Instance().initializeCharacter(testActor as never, selections);
-
-		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;
-		expect(updateData["system.creation.attributePoints"]).toBe(0);
-		expect(updateData["system.creation.activePoints"]).toBe(0);
-		expect(updateData["system.creation.knowledgePoints"]).toBe(0);
-		expect(updateData["system.creation.languagePoints"]).toBe(0);
-	});
-
 	it("applies the racial modifier to a locked roll and derives the knowledge and language pools from it", async () => {
 		const testActor = actor();
 		worldItems["metatype-ork"] = { toObject: () => ({ name: "Ork" }), system: { attributeLimits: { intelligence: 5 } } };
@@ -224,7 +185,6 @@ describe("CharacterInitializer.initializeCharacter", () => {
 		await CharacterInitializer.Instance().initializeCharacter(testActor as never, {
 			...baseSelections(),
 			generatedAttributes,
-			burnUnusedPoints: true,
 		});
 
 		const updateData = testActor.update.mock.calls[0]![0] as Record<string, unknown>;

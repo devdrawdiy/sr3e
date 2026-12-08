@@ -35,8 +35,12 @@ async function chooseMetatypeAndMagic(): Promise<void> {
 describe("CharacterCreationDialog priorities", () => {
 	beforeEach(async () => {
 		onSubmit.mockClear();
-		vi.stubGlobal("CONFIG", { SR3E: {} });
-		vi.stubGlobal("game", { items: { get: () => undefined }, i18n: { localize: (key: string) => key } });
+		vi.stubGlobal("CONFIG", { SR3E: { SKILL: {} } });
+		vi.stubGlobal("game", {
+			items: { get: () => undefined, filter: () => [] },
+			i18n: { localize: (key: string) => key },
+			settings: { get: () => ({ enabled: false, skillIds: [] }) },
+		});
 		render(CharacterCreationDialog, { actorName: "Razor", config: {} as never, onSubmit, onCancel: vi.fn() });
 		await chooseMetatypeAndMagic();
 	});

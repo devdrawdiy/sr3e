@@ -1,18 +1,18 @@
 <script lang="ts">
-import { untrack } from "svelte";
 import { SkillRepository, type SkillOption } from "../../services/character-creation/SkillRepository";
-import { getMagicSkillAccess } from "../../services/character-creation/MagicSkillAccess";
+import type { SkillTicks } from "../../services/character-creation/SkillTicks.svelte";
 import { randomizeSkills, type SkillSelection } from "../../services/character-creation/SkillRandomizerService";
 import { CreationPointsService } from "../../services/character-creation/CreationPointsService";
 import type { AttributeValues, BuyableAttributeKey } from "../../services/character-creation/attributeRules";
 import type { SkillCategory } from "../../services/character-creation/SkillSpendingService";
-import { localize } from "../../services/utilities";
+import LabeledBoolean from "../items/LabeledBoolean.svelte";
 import SkillRandomValueDisplay from "./SkillRandomValueDisplay.svelte";
 
 interface Props {
    category: SkillCategory;
    label: string;
-   magicId: string;
+   ticks: SkillTicks;
+   unavailableSkillIds?: string[];
    skillPoints: number;
    generatedAttributes: AttributeValues | null;
    skillSelections: SkillSelection[];
@@ -21,7 +21,8 @@ interface Props {
 let {
    category,
    label,
-   magicId,
+   ticks,
+   unavailableSkillIds = [],
    skillPoints,
    generatedAttributes,
    skillSelections = $bindable([]),
@@ -32,29 +33,13 @@ const pointsService = CreationPointsService.Instance();
 
 const catalog: SkillOption[] = $derived(skillRepo.getSkillsByCategory(category));
 
-let ticked = $state<Record<string, boolean>>({});
-let ratings = $state<Record<string, number>>({});
-
-const magicItem = $derived(magicId ? (game.items?.get(magicId) as Item | undefined) : undefined);
-const magicAccess = $derived(
-   getMagicSkillAccess(magicItem?.system as { archetype?: string; magicianType?: string; aspect?: string } | undefined),
+const tickedSkills = $derived(catalog.filter((skill) => ticks.has(skill.foundryitemid)));
+const availableSkillIds = $derived(
+   catalog.map((skill) => skill.foundryitemid).filter((id) => !unavailableSkillIds.includes(id)),
 );
+const allTicked = $derived(availableSkillIds.length > 0 && availableSkillIds.every((id) => ticks.has(id)));
 
-$effect(() => {
-   if (category !== "active") return;
-   const access = magicAccess;
-   const sorceryName = localize(CONFIG.SR3E.SKILL.sorcery);
-   const conjuringName = localize(CONFIG.SR3E.SKILL.conjuring);
-   const sorcery = catalog.find((s) => s.name === sorceryName);
-   const conjuring = catalog.find((s) => s.name === conjuringName);
-
-   // untrack the read of `ticked` — this effect must only re-run when magicAccess/catalog
-   // change, not whenever it writes ticked itself (that would be a self-triggering loop).
-   const next = { ...untrack(() => ticked) };
-   if (sorcery) next[sorcery.foundryitemid] = access.sorcery;
-   if (conjuring) next[conjuring.foundryitemid] = access.conjuring;
-   ticked = next;
-});
+let ratings = $state<Record<string, number>>({});
 
 const canRandomize = $derived(!!generatedAttributes);
 
@@ -73,36 +58,35 @@ function linkedAttrRatingFor(skill: SkillOption): number {
    return generatedAttributes[skill.linkedAttribute as BuyableAttributeKey] ?? 1;
 }
 
-function toggleSkill(skillId: string): void {
-   const isTicked = !!ticked[skillId];
-   ticked = { ...ticked, [skillId]: !isTicked };
+function toggleSkill(skillId: string, on: boolean): void {
+   ticks.choose([skillId], on);
+   ratings = { ...ratings, [skillId]: 0 };
+}
 
-   const nextRatings = { ...ratings };
-   if (isTicked) delete nextRatings[skillId];
-   else nextRatings[skillId] = 0;
-   ratings = nextRatings;
+function toggleAll(on: boolean): void {
+   if (on) ticks.choose(availableSkillIds, true);
+   else clear();
 }
 
 function randomize(): void {
    if (!generatedAttributes) return;
 
-   const tickedSkills = catalog
-      .filter((skill) => ticked[skill.foundryitemid])
-      .map((skill) => ({ id: skill.foundryitemid, linkedAttrRating: linkedAttrRatingFor(skill) }));
-
-   ratings = randomizeSkills(pool(), tickedSkills);
+   ratings = randomizeSkills(
+      pool(),
+      tickedSkills.map((skill) => ({ id: skill.foundryitemid, linkedAttrRating: linkedAttrRatingFor(skill) })),
+   );
 }
 
 function clear(): void {
-   ticked = {};
+   ticks.choose(catalog.map((skill) => skill.foundryitemid), false);
    ratings = {};
 }
 
 $effect(() => {
-   skillSelections = Object.entries(ratings).map(([skillItemId, rating]) => ({
-      skillItemId,
+   skillSelections = tickedSkills.map(({ foundryitemid }) => ({
+      skillItemId: foundryitemid,
       category,
-      rating,
+      rating: ratings[foundryitemid] ?? 0,
    }));
 });
 </script>
@@ -116,11 +100,21 @@ $effect(() => {
       {#each catalog as skill (skill.foundryitemid)}
          <SkillRandomValueDisplay
             label={skill.name}
-            checked={!!ticked[skill.foundryitemid]}
-            value={ratings[skill.foundryitemid]}
-            onChange={() => toggleSkill(skill.foundryitemid)}
+            checked={ticks.has(skill.foundryitemid)}
+            value={ticks.has(skill.foundryitemid) ? (ratings[skill.foundryitemid] ?? 0) : undefined}
+            onChange={(on) => toggleSkill(skill.foundryitemid, on)}
          />
       {/each}
+   </div>
+
+   <div class="master-toggle skills-checklist-all">
+      <LabeledBoolean
+         key="allSkills"
+         label={`All ${label} Skills`}
+         value={allTicked}
+         disabled={availableSkillIds.length === 0}
+         onUpdate={toggleAll}
+      />
    </div>
 
    <div class="character-creation-buttonpanel">

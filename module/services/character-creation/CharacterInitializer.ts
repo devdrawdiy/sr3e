@@ -32,7 +32,6 @@ export interface CharacterCreationSelections {
 	weight: number;
 	generatedAttributes?: AttributeValues;
 	skillSelections?: SkillSelection[];
-	burnUnusedPoints?: boolean;
 }
 
 /**
@@ -65,11 +64,10 @@ export class CharacterInitializer {
 		const modifiers = racialModifiers(metatypeItem);
 		const natural = applyModifiers(purchased, modifiers);
 		const isPlayable = attributesBelowMinimum(purchased, modifiers).length === 0;
-		// Locked attributes can never be corrected, so an unplayable roll is neither locked nor burned:
+		// Locked attributes can never be corrected, so an unplayable roll is not locked:
 		// the player fixes it on the sheet, and skill pools wait for the lock.
 		const generated = selections.generatedAttributes && isPlayable ? natural : undefined;
-		const burnsUnusedPoints = !!selections.burnUnusedPoints && isPlayable;
-		const startsLocked = !!generated || burnsUnusedPoints;
+		const startsLocked = !!generated;
 		const skillSelections = selections.skillSelections ?? [];
 		const activeSkillPool = pointsService.getDistributedSkillPoints(skillPoints, "active");
 		const remainders = this.#computeSkillPoolRemainders(skillSelections, generated, activeSkillPool);
@@ -83,17 +81,10 @@ export class CharacterInitializer {
 		const finalAttributePoints = startsLocked ? 0 : attributePoints - spentAttributePoints;
 		// Skill pools default to the full chosen amount, then get overridden with the real
 		// remainder if the player rolled skills (NOT forced to 0 — specialization assignment stays a
-		// manual step, so the unspent-points gate must reflect reality) unless burnUnusedPoints below.
-		let finalActivePoints = remainders.active ?? activeSkillPool;
-		let finalKnowledgePoints = generated ? (remainders.knowledge ?? generated.intelligence * 5) : undefined;
-		let finalLanguagePoints = generated ? (remainders.language ?? Math.floor(generated.intelligence * 1.5)) : undefined;
-
-		// Extended-randomization option: discard whatever's left in every skill pool, spent or not.
-		if (burnsUnusedPoints) {
-			finalActivePoints = 0;
-			finalKnowledgePoints = 0;
-			finalLanguagePoints = 0;
-		}
+		// manual step, so the unspent-points gate must reflect reality).
+		const finalActivePoints = remainders.active ?? activeSkillPool;
+		const finalKnowledgePoints = generated ? (remainders.knowledge ?? generated.intelligence * 5) : undefined;
+		const finalLanguagePoints = generated ? (remainders.language ?? Math.floor(generated.intelligence * 1.5)) : undefined;
 
 		const updateData: Record<string, unknown> = {
 			// Profile data
