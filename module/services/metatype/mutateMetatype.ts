@@ -1,4 +1,6 @@
+import { attributeValueUpdates } from "../character-creation/completeCharacterCreation";
 import { localize } from "../utilities";
+import { goblinizedAttributes } from "./goblinizedAttributes";
 
 function metatypeItems(actor: Actor): Item[] {
 	return [...((actor as any).items ?? [])].filter((item: Item) => item.type === "metatype");
@@ -38,9 +40,11 @@ export async function mutateMetatype(actor: Actor, metatype: Item): Promise<Item
 
 	if (!await confirmGoblinization(actor)) return;
 
+	const attributes = goblinizedAttributes(actor, metatype);
 	if (current.id) await actor.deleteEmbeddedDocuments("Item", [current.id]);
 	const created = await actor.createEmbeddedDocuments("Item", [metatype.toObject()]);
-	if (metatype.img) await actor.update({ img: metatype.img }, { render: false });
+	const changes = { ...attributeValueUpdates(attributes), ...(metatype.img ? { img: metatype.img } : {}) };
+	await actor.update(changes as never, { render: false });
 	Hooks.callAll("actorSystemRecalculated", actor);
 	return created;
 }

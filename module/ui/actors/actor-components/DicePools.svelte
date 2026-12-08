@@ -1,4 +1,5 @@
 <script lang="ts">
+import { attributeTotalStore } from "../../../services/character-creation/attributeStores";
 import { onDestroy, untrack } from "svelte";
 import { localize } from "../../../services/utilities";
 import type { IStoreManager } from "../../../utilities/IStoreManager";
@@ -24,10 +25,10 @@ const localization = $derived(CONFIG.SR3E.DICE_POOLS);
 
 storeManager.Subscribe(actor);
 
-const intelligence = storeManager.GetSimpleStatROStore(actor, "attributes.intelligence");
-const willpower = storeManager.GetSimpleStatROStore(actor, "attributes.willpower");
-const charisma = storeManager.GetSimpleStatROStore(actor, "attributes.charisma");
-const quickness = storeManager.GetSimpleStatROStore(actor, "attributes.quickness");
+const intelligence = attributeTotalStore(actor as never, "intelligence");
+const willpower = attributeTotalStore(actor as never, "willpower");
+const charisma = attributeTotalStore(actor as never, "charisma");
+const quickness = attributeTotalStore(actor as never, "quickness");
 const reaction = storeManager.GetSimpleStatROStore(actor, "attributes.reaction");
 const magic = storeManager.GetSimpleStatROStore(actor, "attributes.magic");
 

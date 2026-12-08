@@ -4,7 +4,7 @@ import { SkillRepository, type SkillOption } from "../../services/character-crea
 import { getMagicSkillAccess } from "../../services/character-creation/MagicSkillAccess";
 import { randomizeSkills, type SkillSelection } from "../../services/character-creation/SkillRandomizerService";
 import { CreationPointsService } from "../../services/character-creation/CreationPointsService";
-import type { AttributeValues, BuyableAttributeKey } from "../../services/character-creation/AttributeRandomizerService";
+import type { AttributeValues, BuyableAttributeKey } from "../../services/character-creation/attributeRules";
 import type { SkillCategory } from "../../services/character-creation/SkillSpendingService";
 import { localize } from "../../services/utilities";
 import SkillRandomValueDisplay from "./SkillRandomValueDisplay.svelte";

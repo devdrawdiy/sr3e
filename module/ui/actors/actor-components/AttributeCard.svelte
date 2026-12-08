@@ -3,6 +3,7 @@ import type { IStoreManager } from "../../../utilities/IStoreManager";
 import { StoreManager } from "../../../utilities/StoreManager.svelte";
 import { FLAGS } from "../../../constants/flags";
 import { AttributeSpendingService } from "../../../services/character-creation/AttributeSpendingService";
+import { isBelowMinimum } from "../../../services/character-creation/attributeRules";
 import { KarmaSpendingService } from "../../../services/karma/KarmaSpendingService";
 import type SR3EActor from "../../../documents/SR3EActor";
 import { buildAttributeSetup } from "../../../services/combat/procedures/simpleSetups";
@@ -12,20 +13,23 @@ import { claimPendingResponse } from "../../../services/combat/engine/responseIn
 import { submitContestResponse } from "../../../services/combat/engine/contestCoordinator";
 import type { RollSnapshot } from "../../../services/combat/engine/types";
 import type { ProcedureSetup } from "../../../services/combat/procedures/simpleSetups";
+import AttributeValue from "./AttributeValue.svelte";
 import FieldLabel from "../../common-components/FieldLabel.svelte";
 
 interface Props {
    actor: SR3EActor;
    attributeKey: string;
    label: string;
+   racialModifier?: number;
 }
 
 import { untrack } from "svelte";
-let { actor: _actor, attributeKey: _attributeKey, label }: Props = $props();
+let { actor: _actor, attributeKey: _attributeKey, label, racialModifier }: Props = $props();
 const actor = untrack(() => _actor);
 const attributeKey = untrack(() => _attributeKey);
 const storeManager: IStoreManager = StoreManager.Instance as IStoreManager;
 const attributeValueStore = storeManager.GetRWStore<number>(actor, `attributes.${attributeKey}.value`);
+const attributeModStore = storeManager.GetRWStore<number>(actor, `attributes.${attributeKey}.mod`);
 const attributeTotalStore = storeManager.GetSimpleStatROStore(actor, `attributes.${attributeKey}`);
 const isCharacterCreation = storeManager.GetFlagStore(actor, FLAGS.ACTOR.IS_CHARACTER_CREATION, false);
 const attributeLocked = storeManager.GetFlagStore(actor, FLAGS.ACTOR.ATTRIBUTE_ASSIGNMENT_LOCKED, false);
@@ -43,10 +47,20 @@ const isDerivedAttribute = $derived(
 );
 const canRoll = attributeKey !== "essence" && attributeKey !== "initiative";
 const isKarmaMode = $derived($isShoppingState && !$isCharacterCreation);
+const showsAugmentedRating = $derived(
+   !$isCharacterCreation && attributeKey !== "essence" && attributeKey !== "magic"
+);
+const showsRacialModifier = $derived($isCharacterCreation && racialModifier !== undefined);
+const isDeficient = $derived(
+   showsRacialModifier && isBelowMinimum($attributeValueStore, racialModifier ?? 0)
+);
 const rawDisplayValue = $derived(
     isKarmaMode && $attrKarmaSession?.active
         ? ($attrKarmaSession.attrSnapshot[attributeKey] ?? $attributeValueStore) + ($attrKarmaSession.stagedDeltas?.[attributeKey] ?? 0)
-        : $attributeTotalStore
+        : showsAugmentedRating || showsRacialModifier ? $attributeValueStore : $attributeTotalStore
+);
+const parenthetical = $derived(
+   showsAugmentedRating ? rawDisplayValue + ($attributeModStore ?? 0) : showsRacialModifier ? racialModifier : undefined
 );
 // Essence is the one attribute expressed to a decimal place (see EssenceStat)
 // — summing its .value and .mod as floats can land on e.g. 5.699999999999999.
@@ -141,7 +155,7 @@ function decreaseAttribute(): void {
                <i class="fa-solid fa-circle-chevron-down"></i>
             </button>
          {/if}
-         <span class="attribute-value">{displayValue}</span>
+         <AttributeValue value={displayValue} {parenthetical} deficient={isDeficient} />
          {#if showChevrons}
             <button
                type="button"

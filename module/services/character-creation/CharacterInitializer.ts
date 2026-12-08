@@ -8,7 +8,15 @@ import type SR3EActor from "../../documents/SR3EActor";
 import { CreationPointsService } from "./CreationPointsService";
 import { FLAGS } from "../../constants/flags";
 import { localize } from "../utilities";
-import type { AttributeValues, BuyableAttributeKey } from "./AttributeRandomizerService";
+import {
+	applyModifiers,
+	attributesBelowMinimum,
+	mapAttributes,
+	racialModifiers,
+	type AttributeValues,
+	type BuyableAttributeKey,
+} from "./attributeRules";
+import { attributeValueUpdates } from "./completeCharacterCreation";
 import { totalCostForRating, type SkillSelection } from "./SkillRandomizerService";
 
 // Type definitions for character creation
@@ -80,17 +88,27 @@ export class CharacterInitializer {
 		const pointsService = CreationPointsService.Instance();
 
 		// Step 2: Prepare actor update data
-		const generated = selections.generatedAttributes;
+		const metatypeItem = game.items?.get(selections.metatypeId)!;
+		const purchased = selections.generatedAttributes ?? mapAttributes(() => 0);
+		const modifiers = racialModifiers(metatypeItem);
+		const natural = applyModifiers(purchased, modifiers);
+		const isPlayable = attributesBelowMinimum(purchased, modifiers).length === 0;
+		// Locked attributes can never be corrected, so an unplayable roll is neither locked nor burned:
+		// the player fixes it on the sheet, and skill pools wait for the lock.
+		const generated = selections.generatedAttributes && isPlayable ? natural : undefined;
+		const burnsUnusedPoints = !!selections.burnUnusedPoints && isPlayable;
+		const startsLocked = !!generated || burnsUnusedPoints;
 		const skillSelections = selections.skillSelections ?? [];
 		const activeSkillPool = pointsService.getDistributedSkillPoints(skillPoints, "active");
 		const remainders = this.#computeSkillPoolRemainders(skillSelections, generated, activeSkillPool);
 
-		// Creation points (attribute points minus 6 initial for base stats, skill points from priority table).
+		// Creation points from the priority tables.
 		// Knowledge/language pools are normally calculated from final Intelligence at attribute-lock time
 		// (AttributePointsState's lock-modal confirm), not here. If the player used the Attribute
 		// Randomizer, the pool is fully spent (0) and that lock already happened implicitly, so the
 		// same knowledge/language derivation runs immediately instead of waiting on the modal.
-		let finalAttributePoints = generated ? 0 : attributePoints! - 6;
+		const spentAttributePoints = Object.values(purchased).reduce((total, value) => total + value, 0);
+		const finalAttributePoints = startsLocked ? 0 : attributePoints! - spentAttributePoints;
 		// Skill pools default to the full priority-derived amount, then get overridden with the real
 		// remainder if the player rolled skills (NOT forced to 0 — specialization assignment stays a
 		// manual step, so the unspent-points gate must reflect reality) unless burnUnusedPoints below.
@@ -98,9 +116,8 @@ export class CharacterInitializer {
 		let finalKnowledgePoints = generated ? (remainders.knowledge ?? generated.intelligence * 5) : undefined;
 		let finalLanguagePoints = generated ? (remainders.language ?? Math.floor(generated.intelligence * 1.5)) : undefined;
 
-		// Extended-randomization option: discard whatever's left in every pool, spent or not.
-		if (selections.burnUnusedPoints) {
-			finalAttributePoints = 0;
+		// Extended-randomization option: discard whatever's left in every skill pool, spent or not.
+		if (burnsUnusedPoints) {
 			finalActivePoints = 0;
 			finalKnowledgePoints = 0;
 			finalLanguagePoints = 0;
@@ -117,14 +134,9 @@ export class CharacterInitializer {
 			...(finalKnowledgePoints !== undefined ? { "system.creation.knowledgePoints": finalKnowledgePoints } : {}),
 			...(finalLanguagePoints !== undefined ? { "system.creation.languagePoints": finalLanguagePoints } : {}),
 
-			// Initialize attributes to the randomizer's roll if the player used it, otherwise the 1-each baseline.
+			// Purchased points only; completing creation adds the racial modifiers.
 			// Essence always starts at the racial maximum of 6, independent of attribute-point spending.
-			"system.attributes.strength.value": generated?.strength ?? 1,
-			"system.attributes.quickness.value": generated?.quickness ?? 1,
-			"system.attributes.body.value": generated?.body ?? 1,
-			"system.attributes.charisma.value": generated?.charisma ?? 1,
-			"system.attributes.intelligence.value": generated?.intelligence ?? 1,
-			"system.attributes.willpower.value": generated?.willpower ?? 1,
+			...attributeValueUpdates(purchased),
 			"system.attributes.essence.value": 6,
 
 			// Initialize karma pool
@@ -135,7 +147,6 @@ export class CharacterInitializer {
 		await actor.update(updateData);
 
 		// Step 4: Create embedded metatype item
-		const metatypeItem = game.items?.get(selections.metatypeId)!;
 		await actor.createEmbeddedDocuments("Item", [metatypeItem.toObject()]);
 
 		// Step 4b: Create embedded copies of every ticked skill at its rolled rating
@@ -163,16 +174,10 @@ export class CharacterInitializer {
 			await actor.update({ "system.attributes.magic.value": 6 });
 		}
 
-		// Step 7: Set character creation mode flags.
-		// A randomized attribute roll — or burning unused points outright — counts as an implicit
-		// lock-in — skip the "spend your attribute points" phase (and its lock-confirmation modal)
-		// and go straight to skill assignment.
+		// Step 7: Set character creation mode flags. Starting locked skips the "spend your attribute
+		// points" phase (and its lock-confirmation modal) and goes straight to skill assignment.
 		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.IS_CHARACTER_CREATION, true);
-		await actor.setFlag(
-			configkeys.sr3e,
-			FLAGS.ACTOR.ATTRIBUTE_ASSIGNMENT_LOCKED,
-			!!generated || !!selections.burnUnusedPoints
-		);
+		await actor.setFlag(configkeys.sr3e, FLAGS.ACTOR.ATTRIBUTE_ASSIGNMENT_LOCKED, startsLocked);
 
 		console.log("SR3E | Character initialized in creation mode");
 	}

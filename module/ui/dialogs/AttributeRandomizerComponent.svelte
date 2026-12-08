@@ -1,12 +1,14 @@
 <script lang="ts">
 import { PRIORITY_TABLES } from "../../../types/character-creation";
+import { randomizeAttributes } from "../../services/character-creation/AttributeRandomizerService";
 import {
    BUYABLE_ATTRIBUTES,
-   randomizeAttributes,
+   isBelowMinimum,
+   racialModifiers,
    type AttributeValues,
-   type RacialLimits,
-} from "../../services/character-creation/AttributeRandomizerService";
+} from "../../services/character-creation/attributeRules";
 import { localize } from "../../services/utilities";
+import AttributeValue from "../actors/actor-components/AttributeValue.svelte";
 import StatCard from "../actors/actor-components/StatCard.svelte";
 
 interface Props {
@@ -31,25 +33,17 @@ const metatypeItem = $derived(
    metatypeId ? (game.items?.get(metatypeId) as Item | undefined) : undefined,
 );
 
-const racialLimits = $derived(
-   (metatypeItem?.system as { attributeLimits?: RacialLimits })?.attributeLimits,
-);
+const modifiers = $derived(racialModifiers(metatypeItem));
 
 const totalPoints = $derived(
    PRIORITY_TABLES.attributes.find((entry) => entry.priority === attributePriority)?.points,
 );
 
-// The priority's point total already counts the baseline 1 spent on each attribute
-// (mirrors CharacterInitializer's `attributePoints - 6`) — only the remainder is free to distribute.
-const pointsToDistribute = $derived(
-   totalPoints !== undefined ? totalPoints - BUYABLE_ATTRIBUTES.length : undefined,
-);
-
-const canRandomize = $derived(!!racialLimits && pointsToDistribute !== undefined);
+const canRandomize = $derived(!!metatypeItem && totalPoints !== undefined);
 
 function handleRandomize(): void {
-   if (!racialLimits || pointsToDistribute === undefined) return;
-   generatedAttributes = randomizeAttributes(pointsToDistribute, racialLimits);
+   if (!metatypeItem || totalPoints === undefined) return;
+   generatedAttributes = randomizeAttributes(totalPoints, modifiers);
    // A re-roll invalidates any skill points already spent against the old attribute
    // values (their cost depends on the linked attribute's rating) — cascade the clear.
    onRandomize?.();
@@ -78,7 +72,11 @@ function handleClear(): void {
       <div class="attribute-grid">
          {#each BUYABLE_ATTRIBUTES as key}
             <StatCard label={localize(localization[key as keyof typeof localization])}>
-               <span class="attribute-value">{generatedAttributes[key]}</span>
+               <AttributeValue
+                  value={generatedAttributes[key]}
+                  parenthetical={modifiers[key]}
+                  deficient={isBelowMinimum(generatedAttributes[key], modifiers[key])}
+               />
             </StatCard>
          {/each}
       </div>

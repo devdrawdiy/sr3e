@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { computeDefaulting } from "./defaultingRules";
 
-const actor = (intValue = 4, total?: number) => ({
-    system: { attributes: { intelligence: { value: intValue, total } } },
+const actor = (intValue = 4, mod?: number) => ({
+    system: { attributes: { intelligence: { value: intValue, mod } } },
 });
 
 // Matches the real SkillModel shape (module/models/items/SkillModel.ts):
@@ -30,8 +30,8 @@ describe("computeDefaulting", () => {
         expect(r.mods[0]?.forbidPool).toBe(true);
     });
 
-    it("attribute defaulting uses .total (value+mod), not just .value", () => {
-        const r = computeDefaulting(null, null, "intelligence", actor(4, 6), 4, []);
+    it("attribute defaulting uses the augmented rating (value + mod)", () => {
+        const r = computeDefaulting(null, null, "intelligence", actor(4, 2), 4, []);
         expect(r.dice).toBe(6);
     });
 

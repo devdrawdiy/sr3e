@@ -83,7 +83,7 @@
       "initiative": "Initiative",
       "intelligence": "Intelligence",
       "isBurnedOut": "Burned Out",
-      "limits": "Limits",
+      "limits": "Attribute Limits",
       "magic": "Magic",
       "quickness": "Quickness",
       "reaction": "Reaction",
@@ -510,6 +510,7 @@
     },
     "modal": {
       "adeptscannotlearnspells": "Adepts cannot learn spells.",
+      "attributesbelowminimum": "Attribute value, and attribute value + racial modifier, must both be at least 1: {attributes}.",
       "awakencharacter": "Do you want {name} to awaken with {magic}?",
       "awakencharactertitle": "Awaken Character?",
       "cancel": "Cancel",

@@ -17,6 +17,8 @@
  */
 
 import { get } from "svelte/store";
+import { findMetatype } from "../character-creation/actorAttributes";
+import { racialLimit } from "../character-creation/attributeRules";
 import type { Writable } from "svelte/store";
 import { StoreManager } from "../../utilities/StoreManager.svelte";
 
@@ -101,9 +103,7 @@ export class KarmaSpendingService {
     // ─── Private cost helpers ─────────────────────────────────────────────────
 
     #getRacialLimit(actor: Actor, attrKey: string): number {
-        const metatype = actor.items.find((i: Item) => i.type === "metatype") as Item | undefined;
-        const system = metatype?.system as { attributeLimits?: Record<string, number> } | undefined;
-        return (system?.attributeLimits?.[attrKey] as number | undefined) ?? 6;
+        return racialLimit(findMetatype(actor), attrKey);
     }
 
     #getAttrMax(actor: Actor, attrKey: string): number {

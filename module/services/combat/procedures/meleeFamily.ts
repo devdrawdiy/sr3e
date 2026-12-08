@@ -1,12 +1,9 @@
+import { augmentedRating } from "../../attributes/augmentedRating";
 import { buildDamagePacket } from "../damagePacket";
 import { buildResistance } from "../resistanceEngine";
 import { totalNumber } from "../../../models/common/modifiableNumber";
 import type { DamagePacket } from "../damagePacket";
 import type { ResistanceBuild } from "../resistanceEngine";
-
-type AttackerSystem = {
-    attributes?: Record<string, { value?: number; total?: number }>;
-};
 
 type WeaponSystem = {
     damage?: unknown;
@@ -24,10 +21,9 @@ export function planStrike(
     weapon: { system: Record<string, unknown> },
     situational: MeleeSituational = {},
 ): DamagePacket {
-    const as = attacker.system as AttackerSystem;
     const ws = weapon.system as WeaponSystem;
 
-    const str = as.attributes?.strength?.total ?? as.attributes?.strength?.value ?? 0;
+    const str = augmentedRating(attacker, "strength");
     const bonus = totalNumber(ws.damage, 0);
     const power = str + bonus;
 

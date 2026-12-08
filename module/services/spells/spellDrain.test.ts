@@ -7,8 +7,8 @@ function actor(overrides: Record<string, any> = {}) {
         name: "Mage",
         system: {
             attributes: {
-                willpower: { value: 5, total: 5 },
-                magic: { value: 6, total: 6 },
+                willpower: { value: 5 },
+                magic: { value: 6 },
                 isBurnedOut: false,
             },
             health: { stun: { value: 0 }, physical: { value: 0 } },
@@ -96,6 +96,13 @@ describe("buildSpellDrainSetup", () => {
             "system.attributes.magic.value": 5,
             "system.attributes.isBurnedOut": false,
         });
+    });
+
+    it("subtracts lost Magic from the natural value without baking in the effect modifier", async () => {
+        mock2d6(2);
+        const a = actor({ system: { attributes: { willpower: { value: 5 }, magic: { value: 6, mod: -2 } } } });
+        await buildSpellDrainSetup(a, { name: "Manabolt", force: 7, damageLevel: "d" }).commitFn(roll([]), a);
+        expect(a.update).toHaveBeenCalledWith(expect.objectContaining({ "system.attributes.magic.value": 5 }));
     });
 
     it("keeps Magic when Deadly Physical Drain check exceeds Magic", async () => {

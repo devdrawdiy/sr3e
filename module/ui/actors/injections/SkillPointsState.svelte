@@ -2,6 +2,7 @@
    import { untrack } from "svelte";
    import { StoreManager } from "../../../utilities/StoreManager.svelte";
    import type { IStoreManager } from "../../../utilities/IStoreManager";
+   import { completeCharacterCreation } from "../../../services/character-creation/completeCharacterCreation";
    import { FLAGS } from "../../../constants/flags";
    import CreationPointList from "../../common-components/CreationPointList.svelte";
 
@@ -50,7 +51,7 @@
             });
 
             if (confirmed) {
-               await isCharacterCreation.update(() => false);
+               await completeCharacterCreation(actor);
             }
          })();
       }

@@ -1,3 +1,4 @@
+import { augmentedRating } from "../../attributes/augmentedRating";
 import { canCastWithAttachedFetish, hasAttachedFetish } from "../../spells/spellFetish";
 import { applySustainedSpellEffect, computeEffectChatTag } from "../../spells/spellEffectApplication";
 import { addSustainedSpell, sustainingTnPenalty } from "../../spells/sustainedSpells";
@@ -127,8 +128,7 @@ export function canStartSpellcasting(spell: ItemLike): boolean {
 }
 
 function casterMagic(actor: ActorLike): number {
-    const magic = actor.system?.attributes?.magic;
-    return Number(magic?.total ?? magic?.value ?? 0);
+    return augmentedRating(actor, "magic");
 }
 
 function learnedForceMax(value: unknown): number {
@@ -181,9 +181,7 @@ function spellDefenseHint(payload: Record<string, unknown>) {
 function selectedTargetAttributeTN(attribute: string): number {
     const targets = typeof game !== "undefined" ? [...((game.user as any)?.targets ?? [])] : [];
     if (targets.length !== 1) return 4;
-    const attrs = (targets[0] as any)?.actor?.system?.attributes ?? {};
-    const attr = attrs[attribute];
-    return Math.max(2, Number(attr?.total ?? attr?.value ?? 4));
+    return Math.max(2, augmentedRating((targets[0] as any)?.actor, attribute, 4));
 }
 
 function label(key: string): string {

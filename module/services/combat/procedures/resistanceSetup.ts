@@ -1,3 +1,4 @@
+import { augmentedRating } from "../../attributes/augmentedRating";
 import { buildResistance, resolveResistance } from "../resistanceEngine";
 import { countSuccesses } from "../engine/contestCoordinator";
 import type { ResistancePrep } from "../engine/types";
@@ -5,7 +6,6 @@ import type { ProcedureSetup } from "./simpleSetups";
 import type { RollSnapshot } from "../engine/types";
 import type { Modifier } from "../modifierList";
 
-type AttributeMap = Record<string, { value?: number; total?: number }>;
 type Defender = {
     system: Record<string, unknown>;
     items?: { contents?: unknown[] };
@@ -13,9 +13,7 @@ type Defender = {
 };
 
 function bodyDice(defender: Defender): number {
-    const attrs = (defender.system as { attributes?: AttributeMap }).attributes ?? {};
-    const b = attrs.body;
-    return Math.max(1, b?.total ?? b?.value ?? 1);
+    return Math.max(1, augmentedRating(defender, "body", 1));
 }
 
 function toResistanceBuildInput(prep: ResistancePrep, defender: Defender) {

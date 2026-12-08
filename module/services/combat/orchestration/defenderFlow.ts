@@ -1,3 +1,4 @@
+import { augmentedRating } from "../../attributes/augmentedRating";
 import { registerContestStub, expireContest, getContest, resolveControllingUser, canCurrentUserActFor, submitContestResponse } from "../engine/contestCoordinator";
 import { buildDodgeSetup, buildMeleeDefenseSetup, buildSpellResistanceSetup } from "../procedures/defenseSetups";
 import { buildAttributeSetup, buildSkillSetup, type ProcedureSetup } from "../procedures/simpleSetups";
@@ -7,8 +8,6 @@ import { renderDefenderPrompt } from "../../../ui/combat/chat/renderDefenderProm
 import type { ContestStub, DefenseHint, RollSnapshot } from "../engine/types";
 import type { MeleeDefenseBasis, MeleeDefenseMode } from "../procedures/defenseSetups";
 
-type AttributeMap = Record<string, { value?: number; total?: number }>;
-type ActorSystem = { attributes?: AttributeMap };
 type ActorLike = {
     id: string;
     system: Record<string, unknown>;
@@ -27,9 +26,7 @@ function resolveActorName(actorId: string): string {
 
 function resolveMeleeBasis(actor: ActorLike, hint: DefenseHint): MeleeDefenseBasis {
     if (hint.type === "attribute") {
-        const attrs = (actor.system as ActorSystem).attributes ?? {};
-        const attr = attrs[hint.key];
-        const dice = attr?.total ?? attr?.value ?? 0;
+        const dice = augmentedRating(actor, hint.key);
         return { type: "attribute", key: hint.key, name: hint.tnLabel, dice };
     }
 
